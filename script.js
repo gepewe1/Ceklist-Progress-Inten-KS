@@ -214,4 +214,50 @@ $("btnReset").addEventListener("click", () => { if (confirm("Hapus semua data pr
 function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href); }
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
+/* --- Menu Admin (PIN) ---
+   Menu Export/Import/Cetak/Reset disembunyikan dari pengunjung biasa.
+   - Pertama kali tombol "Menu Admin" diklik di perangkat admin, admin membuat PIN sendiri.
+   - PIN hanya disimpan sebagai hash SHA-256 di perangkat itu (tidak ada PIN bawaan di kode).
+   - Menu terbuka hanya selama sesi browser ini (sessionStorage), terkunci lagi saat tab ditutup / tombol Kunci diklik.
+   Catatan jujur: ini situs statis tanpa login server, jadi PIN ini pengaman tampilan di perangkat,
+   bukan keamanan tingkat server. Data tiap perangkat tetap terpisah (localStorage masing-masing). */
+const PIN_KEY = "prosus-inten-snbt-admin-pin";
+async function hashPin(pin) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("inten-" + pin));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function setAdminVisible(v) {
+  $("adminMenu").hidden = !v;
+  $("btnAdmin").hidden = v;
+  if (v) sessionStorage.setItem("adminUnlocked", "1"); else sessionStorage.removeItem("adminUnlocked");
+}
+$("btnAdmin").addEventListener("click", async () => {
+  const saved = localStorage.getItem(PIN_KEY);
+  if (!saved) {
+    const pin = prompt("Pertama kali di perangkat ini: buat PIN Admin (minimal 4 angka, jangan dibagikan ke siswa):");
+    if (!pin) return;
+    if (pin.length < 4) return alert("PIN minimal 4 karakter.");
+    const pin2 = prompt("Ulangi PIN untuk konfirmasi:");
+    if (pin !== pin2) return alert("PIN tidak sama, ulangi lagi.");
+    localStorage.setItem(PIN_KEY, await hashPin(pin));
+    setAdminVisible(true);
+    alert("PIN Admin tersimpan di perangkat ini. Menu Admin sekarang terbuka.");
+  } else {
+    const pin = prompt("Masukkan PIN Admin:");
+    if (!pin) return;
+    if (await hashPin(pin) === saved) setAdminVisible(true);
+    else alert("PIN salah.");
+  }
+});
+$("btnLock").addEventListener("click", () => setAdminVisible(false));
+$("btnChangePin").addEventListener("click", async () => {
+  const oldPin = prompt("Masukkan PIN lama:");
+  if (!oldPin || await hashPin(oldPin) !== localStorage.getItem(PIN_KEY)) return alert("PIN lama salah.");
+  const pin = prompt("Buat PIN baru (minimal 4 karakter):");
+  if (!pin || pin.length < 4) return alert("PIN minimal 4 karakter.");
+  localStorage.setItem(PIN_KEY, await hashPin(pin));
+  alert("PIN berhasil diganti.");
+});
+if (sessionStorage.getItem("adminUnlocked") === "1" && localStorage.getItem(PIN_KEY)) setAdminVisible(true);
+
 renderAll();

@@ -20,6 +20,14 @@ Aplikasi web untuk **guru mapel** mengecek progress siswa di **7 Try Out (TO 1�
 - **⏳ Proses** — sebagian subtes sudah kerja / kaji
 - **✅ Selesai** — keempat subtes sudah Kerja + Kaji (progres 100%)
 
+## Menu Admin (PIN)
+Menu **Export CSV / Export JSON / Import JSON / Cetak-PDF / Reset** tidak tampil untuk pengunjung biasa — hanya muncul setelah admin menekan **🔒 Menu Admin** dan memasukkan PIN.
+
+- Pertama kali di perangkat admin: admin membuat PIN-nya sendiri (tidak ada PIN bawaan di kode)
+- PIN disimpan sebagai hash SHA-256 di perangkat itu saja; ada tombol **Ganti PIN** dan **Kunci Menu**
+- Menu terkunci lagi saat tab ditutup
+- Catatan: situs statis tanpa login server, jadi PIN ini pengaman tampilan di perangkat, bukan keamanan tingkat server. Data tiap perangkat memang terpisah (localStorage masing-masing), jadi Export/Reset di perangkat siswa tidak menyentuh data di perangkat guru.
+
 ## Fitur
 - Rekap Semua TO: kartu TO 1–7 berisi jumlah & % siswa selesai
 - Matriks Siswa × TO: progres % tiap siswa di semua TO + total
