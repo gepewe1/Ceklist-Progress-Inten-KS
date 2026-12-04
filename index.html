@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Progress Tracker SNBT — TO 1–7 | Prosus Inten</title>
 <meta name="description" content="Guru mapel mengecek progress siswa: TPS SNBT (PU, PPU, PBM, PK) dan Literasi Bahasa Indonesia (Saintek, Soshum, Sastra) di 7 Try Out.">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
 </head>
 <body>
@@ -110,23 +110,24 @@
       <select id="pinTeacher"></select>
     </label>
     <label id="pinOldWrap" hidden>PIN lama
-      <input type="password" id="pinOld" inputmode="numeric" autocomplete="off" placeholder="PIN lama">
+      <input type="password" id="pinOld" inputmode="numeric" autocomplete="off" placeholder="PIN lama" maxlength="6">
     </label>
     <label>PIN
-      <input type="password" id="pinInput" inputmode="numeric" autocomplete="off" placeholder="Masukkan PIN">
+      <input type="password" id="pinInput" inputmode="numeric" autocomplete="off" placeholder="Masukkan PIN (4–6 karakter)" maxlength="6">
     </label>
     <label id="pinConfirmWrap" hidden>Ulangi PIN baru
-      <input type="password" id="pinConfirm" inputmode="numeric" autocomplete="off" placeholder="Ulangi PIN">
+      <input type="password" id="pinConfirm" inputmode="numeric" autocomplete="off" placeholder="Ulangi PIN" maxlength="6">
     </label>
     <p id="pinMsg" class="pin-msg"></p>
     <div class="row">
       <button id="pinSubmit" class="btn primary">Buka Menu Admin</button>
       <button id="pinCancel" class="btn">Batal</button>
     </div>
+    <button id="pinReset" class="btn danger" hidden>Reset PIN guru ini (daftar ulang)</button>
   </div>
 </div>
 
 <footer>Progress Tracker SNBT — Prosus Inten Jawa Timur • Data hanya di perangkat guru, tidak dikirim ke server.</footer>
-<script src="script.js?v=4"></script>
+<script src="script.js?v=5"></script>
 </body>
 </html>

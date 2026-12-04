@@ -25,6 +25,8 @@ Menu **Export CSV / Export JSON / Import JSON / Cetak-PDF / Reset** tidak tampil
 
 - Hanya guru dalam daftar yang bisa membuat akun: **YG, BL, OD, ID, ER, SN, DD, FZ, IN, JM, SI, AK, BQ, SK, Stefen, Nita** (16 guru; sistem membatasi maks. **18 akun**, 2 slot tersisa untuk nama tambahan)
 - Cara daftar/login: pilih kode/nama guru → bila belum terdaftar, buat PIN pribadi; bila sudah, masukkan PIN itu
+- PIN **4–6 karakter** (kolom isian otomatis berhenti di 6)
+- **Reset PIN:** di modal login guru yang sudah terdaftar ada tombol “Reset PIN guru … (daftar ulang)” — tap 2× untuk menghapus akun guru itu di perangkat ini lalu daftar ulang dengan PIN baru. Reset hanya menghapus akun/PIN di perangkat itu, **data progress siswa tidak ikut terhapus**. PIN tersimpan hanya di perangkat guru masing-masing, jadi reset tidak bisa dilakukan dari server / perangkat lain.
 - PIN disimpan sebagai hash SHA-256 per guru di perangkat itu saja; ada tombol **Ganti PIN** dan **Kunci Menu**; menu terkunci lagi saat tab ditutup
 - Guru yang login otomatis tercatat sebagai Guru Pengisi
 - PIN lama versi 1-PIN-bersama tidak berlaku lagi — guru mendaftar ulang dengan kode namanya

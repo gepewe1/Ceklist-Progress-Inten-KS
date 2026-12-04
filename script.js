@@ -249,17 +249,34 @@ function fillTeacherOptions(preselect) {
   $("pinTeacher").innerHTML = TEACHERS.map(t =>
     `<option value="${t}" ${t === preselect ? "selected" : ""}>${t}${accounts[t] ? " — sudah terdaftar" : " — belum terdaftar"}</option>`).join("");
 }
+let resetArmed = false;
 function refreshPinMode() {
   const teacher = $("pinTeacher").value, accounts = getAccounts();
   if (pinMode === "change") return;
   pinMode = accounts[teacher] ? "enter" : "create";
+  resetArmed = false;
   $("pinConfirmWrap").hidden = pinMode === "enter";
+  $("pinReset").hidden = pinMode !== "enter";
+  $("pinReset").textContent = `Reset PIN guru ${teacher} (daftar ulang)`;
   $("pinTitle").textContent = pinMode === "create" ? "🔒 Daftar Akun Guru" : "🔒 Menu Admin Guru";
   $("pinDesc").textContent = pinMode === "create"
-    ? `Guru ${teacher} belum punya akun di perangkat ini. Buat PIN pribadi (minimal 4 karakter). Terdaftar ${Object.keys(accounts).length} dari maks. ${MAX_TEACHER_ACCOUNTS} akun guru.`
+    ? `Guru ${teacher} belum punya akun di perangkat ini. Buat PIN pribadi (4–6 karakter). Terdaftar ${Object.keys(accounts).length} dari maks. ${MAX_TEACHER_ACCOUNTS} akun guru.`
     : `Masukkan PIN pribadi guru ${teacher} untuk membuka menu Export / Import / Cetak / Reset.`;
   $("pinSubmit").textContent = pinMode === "create" ? "Daftar & Buka Menu" : "Buka Menu Admin";
 }
+$("pinReset").addEventListener("click", () => {
+  const teacher = $("pinTeacher").value, accounts = getAccounts(), msg = $("pinMsg");
+  if (!resetArmed) {
+    resetArmed = true;
+    $("pinReset").textContent = `Yakin reset PIN ${teacher}? Tap sekali lagi untuk menghapus akunnya di perangkat ini`;
+    msg.textContent = "Reset hanya menghapus akun/PIN di perangkat ini — data progress siswa tidak ikut terhapus.";
+    return;
+  }
+  delete accounts[teacher]; setAccounts(accounts);
+  if (sessionStorage.getItem("adminTeacher") === teacher) setAdminVisible(false);
+  fillTeacherOptions(teacher); refreshPinMode();
+  msg.textContent = `PIN guru ${teacher} sudah direset. Silakan buat PIN baru (4–6 karakter).`;
+});
 function openPinModal(mode) {
   const logged = sessionStorage.getItem("adminTeacher");
   fillTeacherOptions(mode === "change" && logged ? logged : undefined);
@@ -268,7 +285,7 @@ function openPinModal(mode) {
     $("pinModal").hidden = false; $("pinMsg").textContent = "";
     ["pinOld", "pinInput", "pinConfirm"].forEach(id => $(id).value = "");
     $("pinTeacher").disabled = true;
-    $("pinOldWrap").hidden = false; $("pinConfirmWrap").hidden = false;
+    $("pinOldWrap").hidden = false; $("pinConfirmWrap").hidden = false; $("pinReset").hidden = true;
     $("pinTitle").textContent = "🔑 Ganti PIN";
     $("pinDesc").textContent = "Isi PIN lama, lalu PIN baru dua kali.";
     $("pinSubmit").textContent = "Ganti PIN";
@@ -292,13 +309,13 @@ $("pinSubmit").addEventListener("click", async () => {
     if (pinMode === "create") {
       if (!TEACHERS.includes(teacher)) { msg.textContent = "Kode guru tidak ada di daftar."; return; }
       if (Object.keys(accounts).length >= MAX_TEACHER_ACCOUNTS) { msg.textContent = "Kuota akun guru sudah penuh (maks. 18)."; return; }
-      if (pin.length < 4) { msg.textContent = "PIN minimal 4 karakter."; return; }
+      if (pin.length < 4 || pin.length > 6) { msg.textContent = "PIN harus 4–6 karakter."; return; }
       if (pin !== $("pinConfirm").value) { msg.textContent = "PIN dan ulangan PIN tidak sama."; return; }
       accounts[teacher] = await hashPin(pin, teacher); setAccounts(accounts);
       closePinModal(); setAdminVisible(true, teacher);
     } else if (pinMode === "change") {
       if (await hashPin($("pinOld").value, teacher) !== accounts[teacher]) { msg.textContent = "PIN lama salah."; return; }
-      if (pin.length < 4) { msg.textContent = "PIN baru minimal 4 karakter."; return; }
+      if (pin.length < 4 || pin.length > 6) { msg.textContent = "PIN baru harus 4–6 karakter."; return; }
       if (pin !== $("pinConfirm").value) { msg.textContent = "PIN baru dan ulangannya tidak sama."; return; }
       accounts[teacher] = await hashPin(pin, teacher); setAccounts(accounts);
       closePinModal();
