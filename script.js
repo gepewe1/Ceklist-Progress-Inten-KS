@@ -10,7 +10,7 @@ const TOS = [1, 2, 3, 4, 5, 6, 7];
 /* === Koneksi Google Sheets (mode LIVE) ===
    Tempel URL Web App Apps Script di antara tanda kutip di bawah ini.
    Selama masih kosong, aplikasi berjalan mode lokal (data hanya di perangkat ini). */
-const APPS_SCRIPT_URL = "";
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxmWlc2T_Zi-OPwCq76oaQWg7eP7QH7xBFj8nj-ASxAqz_lGnIe3tKRboMYecek9S-h/exec";
 const serverMode = APPS_SCRIPT_URL.length > 10;
 let lastLocalEditAt = 0;
 
