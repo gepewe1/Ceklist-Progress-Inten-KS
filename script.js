@@ -19,10 +19,11 @@ function updateSheetBtn() { const b = document.getElementById("btnSheet"); if (!
 const MAPELS = {
   tps: {
     label: "TPS SNBT",
-    info: "<b>TPS SNBT</b> — 4 subtes: <b>PU</b> Penalaran Umum • <b>PPU</b> Pengetahuan & Pemahaman Umum • <b>PBM</b> Pemahaman Bacaan & Menulis • <b>PK</b> Pengetahuan Kuantitatif",
+    info: "<b>TPS SNBT</b> — 5 bagian: <b>PU</b> Penalaran Umum • <b>PPU/PBM</b> Pengetahuan & Pemahaman Umum + Pemahaman Bacaan & Menulis • <b>PK</b> Pengetahuan Kuantitatif • <b>PM</b> Penalaran Matematika • <b>LBE</b> Literasi Bahasa Inggris",
     groups: [{ label: "TPS SNBT", items: [
-      { code: "PU", name: "Penalaran Umum" }, { code: "PPU", name: "Pengetahuan & Pemahaman Umum" },
-      { code: "PBM", name: "Pemahaman Bacaan & Menulis" }, { code: "PK", name: "Pengetahuan Kuantitatif" },
+      { code: "PU", name: "Penalaran Umum" }, { code: "PPU/PBM", name: "PPU + PBM" },
+      { code: "PK", name: "Pengetahuan Kuantitatif" }, { code: "PM", name: "Penalaran Matematika" },
+      { code: "LBE", name: "Literasi Bahasa Inggris" },
     ]}],
   },
   lbi: {
@@ -59,6 +60,10 @@ function load() {
           Object.keys(base.prog[mp][t]).forEach(code => {
             const old = src[code]; if (!old) return;
             base.prog[mp][t][code] = ("done" in old) ? { done: !!old.done } : { done: !!(old.kerja || old.kaji) };
+            if (mp === "tps" && code === "PPU/PBM") {
+              const norm = o => !o ? false : (("done" in o) ? !!o.done : !!(o.kerja || o.kaji));
+              base.prog[mp][t][code] = { done: norm(src["PPU"]) || norm(src["PBM"]) || base.prog[mp][t][code].done };
+            }
           });
         }));
       }
@@ -394,7 +399,7 @@ async function loadFromServer(manual) {
     if (data.sheetUrl) { sheetUrl = data.sheetUrl; updateSheetBtn(); }
     const students = (data.students || []).map(s => emptyStudent(s.nama, s.kelas || ""));
     const byName = Object.fromEntries(students.map(s => [s.nama, s]));
-    (data.progress || []).forEach(r => { const st = byName[r.nama]; if (st && st.prog[r.mapel] && st.prog[r.mapel][r.to] && r.item in st.prog[r.mapel][r.to]) st.prog[r.mapel][r.to][r.item] = { done: !!r.done }; });
+    (data.progress || []).forEach(r => { const st = byName[r.nama]; if (!st || !st.prog[r.mapel] || !st.prog[r.mapel][r.to]) return; const code = (r.mapel === "tps" && (r.item === "PPU" || r.item === "PBM")) ? "PPU/PBM" : r.item; if (code in st.prog[r.mapel][r.to]) st.prog[r.mapel][r.to][code] = { done: st.prog[r.mapel][r.to][code].done || !!r.done }; });
     (data.catatan || []).forEach(r => { const st = byName[r.nama]; if (st && st.catatan[r.mapel]) st.catatan[r.mapel][r.to] = r.catatan || ""; });
     state.students = students;
     persistOnly(); renderAll();

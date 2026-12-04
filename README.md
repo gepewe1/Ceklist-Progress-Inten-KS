@@ -2,11 +2,12 @@
 
 Aplikasi web untuk **guru mapel** mengecek progress siswa di **9 Try Out (TO 4–12)**, untuk 2 mapel (pilih lewat tab Mapel):
 
-### 1. TPS SNBT — 4 subtes
+### 1. TPS SNBT — 5 bagian
   - **PU** — Penalaran Umum
-  - **PPU** — Pengetahuan & Pemahaman Umum
-  - **PBM** — Pemahaman Bacaan & Menulis
+  - **PPU/PBM** — Pengetahuan & Pemahaman Umum + Pemahaman Bacaan & Menulis (digabung jadi satu)
   - **PK** — Pengetahuan Kuantitatif
+  - **PM** — Penalaran Matematika
+  - **LBE** — Literasi Bahasa Inggris
 
 ### 2. Literasi Bahasa Indonesia — dibagi 3 kelompok bacaan
   - **Saintek:** Bio (Biologi), Fis (Fisika), Kim (Kimia)
