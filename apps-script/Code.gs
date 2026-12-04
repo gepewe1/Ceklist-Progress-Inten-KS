@@ -44,7 +44,7 @@ function doGet(e) {
     const catatan = rows_("Catatan").data.filter(r => r[0]).map(r => ({
       nama: r[0], mapel: r[1], to: Number(r[2]), catatan: r[3],
     }));
-    return json_({ ok: true, students: siswa, progress, catatan, updatedAt: new Date().toISOString() });
+    return json_({ ok: true, students: siswa, progress, catatan, sheetUrl: SpreadsheetApp.getActiveSpreadsheet().getUrl(), updatedAt: new Date().toISOString() });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   }

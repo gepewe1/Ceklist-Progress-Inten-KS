@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Progress Tracker SNBT — TO 4–12 | Prosus Inten</title>
 <meta name="description" content="Guru mapel mengecek progress siswa: TPS SNBT (PU, PPU, PBM, PK) dan Literasi Bahasa Indonesia (Saintek, Soshum, Sastra) di 7 Try Out.">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
 </head>
 <body>
@@ -23,7 +23,8 @@
       <button id="btnExport" class="btn">⬇ Export JSON</button>
       <label class="btn file-label">⬆ Import JSON<input type="file" id="fileImport" accept="application/json" hidden></label>
       <button id="btnPrint" class="btn primary">🖨 Cetak / PDF</button>
-      <button id="btnChangePin" class="btn">🔑 Ganti PIN</button>
+      <a id="btnSheet" class="btn" href="#" target="_blank" rel="noopener" hidden>📊 Buka Google Sheet</a>
+        <button id="btnChangePin" class="btn">🔑 Ganti PIN</button>
       <button id="btnLock" class="btn">🔒 Kunci Menu</button>
       <button id="btnReset" class="btn danger">↺ Reset</button>
     </span>
@@ -132,6 +133,6 @@
 </div>
 
 <footer>Progress Tracker SNBT — Prosus Inten Jawa Timur • Data hanya di perangkat guru, tidak dikirim ke server.</footer>
-<script src="script.js?v=10"></script>
+<script src="script.js?v=11"></script>
 </body>
 </html>
