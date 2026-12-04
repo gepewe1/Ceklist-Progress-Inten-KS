@@ -13,6 +13,8 @@ const TOS = [4, 5, 6, 7, 8, 9, 10, 11, 12];
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxmWlc2T_Zi-OPwCq76oaQWg7eP7QH7xBFj8nj-ASxAqz_lGnIe3tKRboMYecek9S-h/exec";
 const serverMode = APPS_SCRIPT_URL.length > 10;
 let lastLocalEditAt = 0;
+let sheetUrl = "";
+function updateSheetBtn() { const b = document.getElementById("btnSheet"); if (!b) return; const on = !!sheetUrl && !!sessionStorage.getItem("adminTeacher"); b.hidden = !on; if (sheetUrl) b.href = sheetUrl; }
 
 const MAPELS = {
   tps: {
@@ -251,6 +253,7 @@ function setAdminVisible(v, teacher) {
       state.guru = teacher; $("inpGuru").value = teacher; persistOnly();
     }
   } else sessionStorage.removeItem("adminTeacher");
+  updateSheetBtn();
   renderTable();
 }
 /* Modal PIN di dalam halaman (bukan prompt() bawaan browser, yang sering tidak muncul di HP/webview) */
@@ -388,6 +391,7 @@ async function loadFromServer(manual) {
     const res = await fetch(APPS_SCRIPT_URL + "?action=getAll");
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || "server error");
+    if (data.sheetUrl) { sheetUrl = data.sheetUrl; updateSheetBtn(); }
     const students = (data.students || []).map(s => emptyStudent(s.nama, s.kelas || ""));
     const byName = Object.fromEntries(students.map(s => [s.nama, s]));
     (data.progress || []).forEach(r => { const st = byName[r.nama]; if (st && st.prog[r.mapel] && st.prog[r.mapel][r.to] && r.item in st.prog[r.mapel][r.to]) st.prog[r.mapel][r.to][r.item] = { done: !!r.done }; });
