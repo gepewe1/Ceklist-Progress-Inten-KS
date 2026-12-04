@@ -1,0 +1,49 @@
+:root{--bg:#f7f4ec;--ink:#3b2a20;--brown:#4a3325;--accent:#1e4f9c;--yellow:#fff200;--muted:#7a6a5e;--danger:#b3261e;--ok:#0a7a2e}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#ece7db;color:var(--ink)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 20px;background:#fff;border-bottom:1px solid #ddd6c7;position:sticky;top:0;z-index:10}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{background:var(--yellow);border:3px solid var(--accent);color:#d40000;font-weight:900;border-radius:50%;padding:10px 8px;font-size:13px;transform:rotate(-4deg)}
+.brand strong{color:var(--accent)} .brand small{display:block;color:#c2187a;font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid #c9c0ae;background:#fff;color:var(--ink);padding:9px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+.btn.primary{background:var(--brown);color:#fff;border-color:var(--brown)}
+.btn.danger{color:var(--danger)} .file-label{display:inline-flex;align-items:center}
+.wrap{max-width:1280px;margin:16px auto 28px;background:var(--bg);padding:30px 28px;border-radius:6px;box-shadow:0 4px 24px rgba(0,0,0,.08)}
+h1{text-align:center;letter-spacing:2px;color:var(--brown);font-size:36px;line-height:1.1;margin:4px 0 8px;font-weight:900}
+.sub{text-align:center;color:var(--muted);margin:0 0 22px}
+h2{color:var(--brown);margin:22px 0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.card{background:#fff;border:1px solid #ddd6c7;border-radius:10px;padding:12px;text-align:center}
+.card b{font-size:22px;display:block}
+.bar{height:8px;background:#e7e0d0;border-radius:99px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:#e8b400}
+.to-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 6px}
+.to-tab{padding:10px 18px;border-radius:999px;border:1px solid #c9c0ae;background:#fff;cursor:pointer;font-size:15px}
+.to-tab.active{background:var(--brown);color:#fff;border-color:var(--brown)}
+.panel{background:#fff;border:1px solid #ddd6c7;border-radius:10px;padding:14px 16px;margin:12px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.row input,.row select,textarea{border:1px solid #c9c0ae;border-radius:8px;padding:9px 11px;font-size:14px;background:#fff;flex:1;min-width:160px}
+.row input.small{flex:0 0 150px;min-width:120px}
+textarea{width:100%;margin:8px 0}
+.date-label{display:flex;align-items:center;gap:8px;font-size:14px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.stat{background:#fff;border:1px solid #ddd6c7;border-radius:10px;padding:10px 14px;font-size:14px}.stat b{font-size:18px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:14px}
+th,td{border:1px solid #d8d0bd;padding:7px 6px;text-align:center;vertical-align:middle}
+th{background:#f1ebdb;color:var(--brown)} th small{font-weight:400;font-size:11px} th.mini{font-size:11px;width:52px}
+th.group-head{background:#e3d5b8;letter-spacing:2px;font-size:15px}
+td.left,th.left{text-align:left}
+input[type="checkbox"]{width:20px;height:20px;cursor:pointer;accent-color:var(--ok)}
+input.score{width:58px;border:none;border-bottom:1px dotted #b9ab98;background:transparent;text-align:center;font-size:14px;outline:none}
+input.note{width:150px;border:none;background:transparent;font-size:13px;outline:none}
+input.name,input.kelas{width:100%;border:none;background:transparent;font-size:14px;outline:none;min-width:110px}
+.badge{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.badge.belum{background:#f3e2e0;color:var(--danger)} .badge.proses{background:#fff3cd;color:#7a5a00} .badge.selesai{background:#dcf5e3;color:var(--ok)}
+.prog{font-weight:800}
+.cell-done{background:#eaffea}
+.del{border:none;background:none;color:var(--danger);cursor:pointer;font-size:17px}
+.hint{color:var(--muted);font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
+@media(max-width:640px){.wrap{padding:20px 12px}h1{font-size:26px}}
+@media print{.no-print{display:none!important}body{background:#fff}.wrap{box-shadow:none;max-width:none}input.score,input.note{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

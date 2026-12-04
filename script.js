@@ -1,0 +1,217 @@
+// Progress Tracker SNBT — TO 1–7 | Diisi oleh guru mapel
+// Mapel: 1) TPS SNBT (PU, PPU, PBM, PK)
+//        2) Literasi Bahasa Indonesia — Saintek (Bio, Fis, Kim), Soshum (Sej, Geo, Sos, Eko), Sastra
+// Data tersimpan lokal di browser guru (localStorage). Tanpa server, tanpa akun.
+
+const KEY = "prosus-inten-snbt-progress-v2";
+const OLD_KEY = "prosus-inten-tps-progress-v1";
+const TOS = [1, 2, 3, 4, 5, 6, 7];
+
+const MAPELS = {
+  tps: {
+    label: "TPS SNBT",
+    info: "<b>TPS SNBT</b> — 4 subtes: <b>PU</b> Penalaran Umum • <b>PPU</b> Pengetahuan & Pemahaman Umum • <b>PBM</b> Pemahaman Bacaan & Menulis • <b>PK</b> Pengetahuan Kuantitatif",
+    groups: [{ label: "TPS SNBT", items: [
+      { code: "PU", name: "Penalaran Umum" }, { code: "PPU", name: "Pengetahuan & Pemahaman Umum" },
+      { code: "PBM", name: "Pemahaman Bacaan & Menulis" }, { code: "PK", name: "Pengetahuan Kuantitatif" },
+    ]}],
+  },
+  lbi: {
+    label: "Literasi Bahasa Indonesia",
+    info: "<b>Literasi Bahasa Indonesia</b> — bacaan dibagi 3 kelompok: <b>Saintek</b> (Bio, Fis, Kim) • <b>Soshum</b> (Sej, Geo, Sos, Eko) • <b>Sastra</b>",
+    groups: [
+      { label: "SAINTEK", items: [{ code: "BIO", name: "Biologi" }, { code: "FIS", name: "Fisika" }, { code: "KIM", name: "Kimia" }] },
+      { label: "SOSHUM", items: [{ code: "SEJ", name: "Sejarah" }, { code: "GEO", name: "Geografi" }, { code: "SOS", name: "Sosiologi" }, { code: "EKO", name: "Ekonomi" }] },
+      { label: "SASTRA", items: [{ code: "SASTRA", name: "Sastra" }] },
+    ],
+  },
+};
+const itemsOf = mk => MAPELS[mk].groups.flatMap(g => g.items.map(i => i.code));
+
+const emptyTo = mk => Object.fromEntries(itemsOf(mk).map(c => [c, { kerja: false, kaji: false, skor: "" }]));
+const emptyProg = () => Object.fromEntries(Object.keys(MAPELS).map(mk => [mk, Object.fromEntries(TOS.map(t => [t, emptyTo(mk)]))]));
+const emptyCatatan = () => Object.fromEntries(Object.keys(MAPELS).map(mk => [mk, Object.fromEntries(TOS.map(t => [t, ""]))]));
+const emptyStudent = (nama = "", kelas = "") => ({ nama, kelas, prog: emptyProg(), catatan: emptyCatatan() });
+const defaultState = () => ({ guru: "", kelasAmpu: "", tanggal: "", currentMapel: "tps", currentTo: 1, students: [] });
+
+let state = load();
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY);
+    if (!raw) return defaultState();
+    const s = { ...defaultState(), ...JSON.parse(raw) };
+    // Migrasi format lama (hanya TPS, field student.to) ke format baru
+    s.students = (s.students || []).map(st => {
+      const base = emptyStudent(st.nama || "", st.kelas || "");
+      if (st.prog) { base.prog = { ...base.prog, ...st.prog }; }
+      else if (st.to) { TOS.forEach(t => { if (st.to[t]) base.prog.tps[t] = { ...base.prog.tps[t], ...st.to[t] }; }); }
+      if (st.catatan) {
+        if (typeof st.catatan[1] === "string" || typeof st.catatan["1"] === "string") TOS.forEach(t => base.catatan.tps[t] = st.catatan[t] || "");
+        else Object.keys(MAPELS).forEach(mk => { if (st.catatan[mk]) base.catatan[mk] = { ...base.catatan[mk], ...st.catatan[mk] }; });
+      }
+      return base;
+    });
+    return s;
+  } catch { return defaultState(); }
+}
+function persistOnly() { localStorage.setItem(KEY, JSON.stringify(state)); }
+function save() { persistOnly(); renderAll(false); }
+
+const mk = () => state.currentMapel;
+const items = () => itemsOf(mk());
+function progressOf(st, mapel, to) {
+  const list = itemsOf(mapel); let done = 0;
+  list.forEach(c => { const cell = st.prog[mapel][to][c]; if (cell.kerja) done++; if (cell.kaji) done++; });
+  return Math.round(done / (list.length * 2) * 100);
+}
+function statusOf(st, mapel, to) { const p = progressOf(st, mapel, to); return p === 0 ? "belum" : p === 100 ? "selesai" : "proses"; }
+function avgScore(st, mapel, to) {
+  const vals = itemsOf(mapel).map(c => parseFloat(st.prog[mapel][to][c].skor)).filter(v => !isNaN(v));
+  return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+}
+
+const $ = id => document.getElementById(id);
+[["inpGuru", "guru"], ["inpKelasAmpu", "kelasAmpu"], ["inpTanggal", "tanggal"]].forEach(([id, key]) => {
+  $(id).value = state[key] || "";
+  $(id).addEventListener("input", e => { state[key] = e.target.value; persistOnly(); renderTableStatsOnly(); });
+});
+function renderTableStatsOnly() { /* statistik dirender ulang ringan */ renderTable(); }
+
+function renderMapelTabs() {
+  $("mapelTabs").innerHTML = "";
+  Object.entries(MAPELS).forEach(([key, m]) => {
+    const b = document.createElement("button");
+    b.className = "to-tab" + (mk() === key ? " active" : "");
+    b.textContent = key === "tps" ? "🎯 TPS SNBT" : "📖 Literasi Bahasa Indonesia";
+    b.addEventListener("click", () => { state.currentMapel = key; save(); });
+    $("mapelTabs").appendChild(b);
+  });
+  $("mapelInfo").innerHTML = MAPELS[mk()].info;
+  ["mapelLabel1", "mapelLabel2", "mapelLabel3"].forEach(id => $(id).textContent = MAPELS[mk()].label);
+}
+function renderTabs() {
+  $("toTabs").innerHTML = "";
+  TOS.forEach(t => {
+    const b = document.createElement("button");
+    b.className = "to-tab" + (state.currentTo === t ? " active" : "");
+    b.textContent = "TO " + t;
+    b.addEventListener("click", () => { state.currentTo = t; save(); });
+    $("toTabs").appendChild(b);
+  });
+  $("currentToLabel").textContent = state.currentTo;
+}
+function renderHead() {
+  const groups = MAPELS[mk()].groups;
+  const totalCols = items().length * 3;
+  $("thead").innerHTML = `
+    <tr>
+      <th rowspan="3">No</th><th rowspan="3" class="left">NAMA SISWA</th><th rowspan="3">KELAS</th>
+      ${groups.map(g => `<th colspan="${g.items.length * 3}" class="group-head">${g.label}</th>`).join("")}
+      <th rowspan="3">PROGRES</th><th rowspan="3">STATUS</th><th rowspan="3" class="left">CATATAN GURU</th><th rowspan="3" class="no-print"></th>
+    </tr>
+    <tr>${groups.flatMap(g => g.items.map(i => `<th colspan="3">${i.code}<br><small>${i.name}</small></th>`)).join("")}</tr>
+    <tr>${items().map(() => `<th class="mini">Kerja</th><th class="mini">Kaji</th><th class="mini">Skor</th>`).join("")}</tr>`;
+  return totalCols + 6;
+}
+function renderTable() {
+  const colspan = renderHead();
+  const q = $("inpSearch").value.trim().toLowerCase(), f = $("selFilter").value;
+  const to = state.currentTo, mapel = mk();
+  const tbody = $("tbody"); tbody.innerHTML = "";
+  let shown = 0;
+  state.students.forEach((st, i) => {
+    if (q && !(st.nama + " " + st.kelas).toLowerCase().includes(q)) return;
+    if (f !== "all" && statusOf(st, mapel, to) !== f) return;
+    shown++;
+    const tr = document.createElement("tr");
+    const cells = items().map(c => {
+      const cell = st.prog[mapel][to][c];
+      return `<td class="${cell.kerja ? "cell-done" : ""}"><input type="checkbox" data-k="kerja" data-s="${c}" ${cell.kerja ? "checked" : ""}></td>
+              <td class="${cell.kaji ? "cell-done" : ""}"><input type="checkbox" data-k="kaji" data-s="${c}" ${cell.kaji ? "checked" : ""}></td>
+              <td><input class="score" type="number" min="0" max="1000" placeholder="—" data-s="${c}" value="${cell.skor}"></td>`;
+    }).join("");
+    const p = progressOf(st, mapel, to), status = statusOf(st, mapel, to);
+    tr.innerHTML = `<td>${shown}</td>
+      <td class="left"><input class="name" value="${esc(st.nama)}" placeholder="Nama siswa"></td>
+      <td><input class="kelas" value="${esc(st.kelas)}" placeholder="Kelas"></td>
+      ${cells}
+      <td class="prog">${p}%</td>
+      <td><span class="badge ${status}">${status === "selesai" ? "✅ Selesai" : status === "proses" ? "⏳ Proses" : "Belum"}</span></td>
+      <td class="left"><input class="note" placeholder="Catatan guru…" value="${esc(st.catatan[mapel][to] || "")}"></td>
+      <td class="no-print"><button class="del" title="Hapus siswa">✕</button></td>`;
+    tr.querySelector(".name").addEventListener("input", e => { st.nama = e.target.value; persistOnly(); renderSummary(); renderMatrix(); });
+    tr.querySelector(".kelas").addEventListener("input", e => { st.kelas = e.target.value; persistOnly(); });
+    tr.querySelector(".note").addEventListener("input", e => { st.catatan[mapel][to] = e.target.value; persistOnly(); });
+    tr.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.addEventListener("change", e => { st.prog[mapel][to][e.target.dataset.s][e.target.dataset.k] = e.target.checked; save(); }));
+    tr.querySelectorAll(".score").forEach(inp => inp.addEventListener("input", e => { st.prog[mapel][to][e.target.dataset.s].skor = e.target.value; persistOnly(); renderSummary(); }));
+    tr.querySelector(".del").addEventListener("click", () => { if (confirm(`Hapus ${st.nama || "siswa ini"} beserta semua progress-nya?`)) { state.students.splice(i, 1); save(); } });
+    tbody.appendChild(tr);
+  });
+  if (!state.students.length) tbody.innerHTML = `<tr><td colspan="${colspan}" class="hint">Belum ada siswa. Tambahkan nama siswa di panel di atas — daftar yang sama berlaku untuk semua mapel & TO.</td></tr>`;
+  else if (!shown) tbody.innerHTML = `<tr><td colspan="${colspan}" class="hint">Tidak ada siswa yang cocok dengan pencarian / filter.</td></tr>`;
+
+  const n = state.students.length;
+  const selesai = state.students.filter(s => statusOf(s, mapel, to) === "selesai").length;
+  const proses = state.students.filter(s => statusOf(s, mapel, to) === "proses").length;
+  const scores = state.students.map(s => avgScore(s, mapel, to)).filter(v => v !== null);
+  const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : "—";
+  $("toStats").innerHTML = `
+    <div class="stat">${MAPELS[mapel].label} — TO ${to} — Siswa<br><b>${n}</b></div>
+    <div class="stat">✅ Selesai semua<br><b>${selesai} / ${n}</b></div>
+    <div class="stat">⏳ Sedang proses<br><b>${proses}</b></div>
+    <div class="stat">Belum mulai<br><b>${n - selesai - proses}</b></div>
+    <div class="stat">Rata-rata skor<br><b>${avg}</b></div>
+    <div class="stat">Diisi oleh guru<br><b>${esc(state.guru) || "—"}</b></div>`;
+}
+function renderSummary() {
+  const mapel = mk();
+  $("summaryCards").innerHTML = TOS.map(t => {
+    const n = state.students.length;
+    const selesai = state.students.filter(s => statusOf(s, mapel, t) === "selesai").length;
+    const pct = n ? Math.round(selesai / n * 100) : 0;
+    return `<div class="card">TO ${t}<b>${selesai}/${n}</b>siswa selesai<div class="bar"><i style="width:${pct}%"></i></div>${pct}%</div>`;
+  }).join("");
+}
+function renderMatrix() {
+  const mapel = mk(), mb = $("matrixBody"); mb.innerHTML = "";
+  state.students.forEach(st => {
+    const total = Math.round(TOS.reduce((a, t) => a + progressOf(st, mapel, t), 0) / TOS.length);
+    mb.innerHTML += `<tr><td class="left">${esc(st.nama) || "—"}</td>${TOS.map(t => `<td>${progressOf(st, mapel, t)}%</td>`).join("")}<td class="prog">${total}%</td></tr>`;
+  });
+  if (!state.students.length) mb.innerHTML = `<tr><td colspan="9" class="hint">Belum ada siswa.</td></tr>`;
+}
+function renderAll(tabs = true) { renderMapelTabs(); if (tabs) renderTabs(); else renderTabs(); renderTable(); renderSummary(); renderMatrix(); }
+
+$("btnAdd").addEventListener("click", () => {
+  const nama = $("inpNama").value.trim(); if (!nama) return alert("Isi nama siswa dulu.");
+  state.students.push(emptyStudent(nama, $("inpKelas").value.trim())); $("inpNama").value = ""; save();
+});
+$("btnBulk").addEventListener("click", () => {
+  $("bulkText").value.split("\n").map(l => l.trim()).filter(Boolean).forEach(l => {
+    const [nama, kelas = ""] = l.split(";").map(x => x.trim()); if (nama) state.students.push(emptyStudent(nama, kelas));
+  });
+  $("bulkText").value = ""; save();
+});
+$("inpSearch").addEventListener("input", () => renderTable());
+$("selFilter").addEventListener("change", () => renderTable());
+
+$("btnPrint").addEventListener("click", () => window.print());
+$("btnExport").addEventListener("click", () => download(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }), "progress-snbt-to1-7.json"));
+$("btnCsv").addEventListener("click", () => {
+  const head = ["Nama", "Kelas", "Guru", "Mapel",
+    ...Object.keys(MAPELS).flatMap(mp => TOS.flatMap(t => itemsOf(mp).flatMap(c => [`${MAPELS[mp].label} TO${t} ${c} Kerja`, `${MAPELS[mp].label} TO${t} ${c} Kaji`, `${MAPELS[mp].label} TO${t} ${c} Skor`]).concat([`${MAPELS[mp].label} TO${t} Progres%`, `${MAPELS[mp].label} TO${t} Catatan`])))];
+  const rows = state.students.map(st => [st.nama, st.kelas, state.guru, "",
+    ...Object.keys(MAPELS).flatMap(mp => TOS.flatMap(t => [...itemsOf(mp).flatMap(c => { const cell = st.prog[mp][t][c]; return [cell.kerja ? "Ya" : "Tidak", cell.kaji ? "Ya" : "Tidak", cell.skor]; }), progressOf(st, mp, t), st.catatan[mp][t] || ""]))]);
+  // Kolom Mapel diisi per blok di header; baris data memakai blok TPS lalu LBI berurutan.
+  const csv = [head, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+  download(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }), "progress-snbt-to1-7.csv");
+});
+$("fileImport").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => { try { localStorage.setItem(KEY, t); state = load(); ["inpGuru", "inpKelasAmpu", "inpTanggal"].forEach((id, i) => $(id).value = [state.guru, state.kelasAmpu, state.tanggal][i] || ""); save(); alert("Data berhasil diimpor."); } catch { alert("File tidak valid."); } });
+});
+$("btnReset").addEventListener("click", () => { if (confirm("Hapus semua data progress?")) { state = defaultState(); persistOnly(); location.reload(); } });
+function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href); }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+renderAll();

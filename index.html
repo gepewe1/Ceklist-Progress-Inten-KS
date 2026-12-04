@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Progress Tracker SNBT — TO 1–7 | Prosus Inten</title>
+<meta name="description" content="Guru mapel mengecek progress siswa: TPS SNBT (PU, PPU, PBM, PK) dan Literasi Bahasa Indonesia (Saintek, Soshum, Sastra) di 7 Try Out.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
+</head>
+<body>
+<header class="topbar no-print">
+  <div class="brand">
+    <div class="logo">INTEN</div>
+    <div><strong>PROSUS INTEN</strong><small>Belajar Sesuai Cara Kerja Otak — Jawa Timur</small></div>
+  </div>
+  <div class="actions">
+    <button id="btnCsv" class="btn">⬇ Export CSV</button>
+    <button id="btnExport" class="btn">⬇ Export JSON</button>
+    <label class="btn file-label">⬆ Import JSON<input type="file" id="fileImport" accept="application/json" hidden></label>
+    <button id="btnPrint" class="btn primary">🖨 Cetak / PDF</button>
+    <button id="btnReset" class="btn danger">↺ Reset</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>PROGRESS TRACKER SNBT<br>TRY OUT 1–7</h1>
+  <p class="sub">Diisi oleh <b>guru mapel</b> untuk mengecek apakah siswa sudah selesai mengerjakan &amp; mengkaji ulang progress-nya di setiap Try Out.</p>
+
+  <section class="panel no-print">
+    <h2>🧑‍🏫 Guru Pengisi</h2>
+    <div class="row">
+      <input type="text" id="inpGuru" placeholder="Nama guru mapel">
+      <input type="text" id="inpKelasAmpu" placeholder="Kelas yang diampu (mis. XII SNBT 1)">
+      <label class="date-label">Update terakhir: <input type="date" id="inpTanggal"></label>
+    </div>
+    <p class="hint">Nama guru ini ikut tercetak di laporan dan tersimpan di Export JSON/CSV sebagai pengisi progress.</p>
+  </section>
+
+  <!-- Pilih mapel -->
+  <h2>📚 Mata Pelajaran</h2>
+  <nav class="to-tabs no-print" id="mapelTabs"></nav>
+  <div id="mapelInfo" class="panel"></div>
+
+  <section>
+    <h2>📊 Rekap Semua TO — <span id="mapelLabel1">TPS SNBT</span></h2>
+    <div id="summaryCards" class="cards"></div>
+  </section>
+
+  <nav class="to-tabs no-print" id="toTabs"></nav>
+
+  <section class="panel no-print">
+    <h2>👥 Siswa — <span id="mapelLabel2">TPS SNBT</span>, TO <span id="currentToLabel">1</span></h2>
+    <div class="row">
+      <input type="text" id="inpNama" placeholder="Nama siswa">
+      <input type="text" id="inpKelas" placeholder="Kelas (mis. XII-1)" class="small">
+      <button id="btnAdd" class="btn primary">+ Tambah Siswa</button>
+    </div>
+    <details>
+      <summary>Tambah banyak siswa sekaligus (1 nama per baris, boleh: Nama;Kelas)</summary>
+      <textarea id="bulkText" rows="5" placeholder="Contoh:&#10;Andini;XII-1&#10;Bima;XII-1&#10;Citra;XII-2"></textarea>
+      <button id="btnBulk" class="btn">Tambahkan Semua</button>
+    </details>
+    <div class="row">
+      <input type="search" id="inpSearch" placeholder="🔎 Cari nama / kelas…">
+      <select id="selFilter">
+        <option value="all">Semua status</option>
+        <option value="belum">Belum mulai</option>
+        <option value="proses">Sedang proses</option>
+        <option value="selesai">Selesai semua</option>
+      </select>
+    </div>
+    <p class="hint">Daftar siswa sama untuk semua mapel &amp; semua TO — cukup tambahkan sekali.</p>
+  </section>
+
+  <div class="stats" id="toStats"></div>
+
+  <div class="table-wrap">
+    <table>
+      <thead id="thead"></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <p class="hint no-print">
+    <b>Kerja</b> = sudah mengerjakan • <b>Kaji</b> = sudah kaji ulang / bahas soal • <b>Skor</b> = skor (0–1000).<br>
+    Status <b>Selesai</b> bila semua bagian di TO itu sudah Kerja + Kaji. Data tersimpan otomatis di browser guru — gunakan Export untuk backup / rekap.
+  </p>
+
+  <section>
+    <h2>🗂 Matriks Siswa × TO — <span id="mapelLabel3">TPS SNBT</span></h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th class="left">NAMA</th><th>TO 1</th><th>TO 2</th><th>TO 3</th><th>TO 4</th><th>TO 5</th><th>TO 6</th><th>TO 7</th><th>TOTAL</th></tr></thead>
+        <tbody id="matrixBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>Progress Tracker SNBT — Prosus Inten Jawa Timur • Data hanya di perangkat guru, tidak dikirim ke server.</footer>
+<script src="script.js"></script>
+</body>
+</html>
