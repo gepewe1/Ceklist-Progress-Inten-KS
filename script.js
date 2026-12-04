@@ -7,6 +7,13 @@ const KEY = "prosus-inten-snbt-progress-v2";
 const OLD_KEY = "prosus-inten-tps-progress-v1";
 const TOS = [1, 2, 3, 4, 5, 6, 7];
 
+/* === Koneksi Google Sheets (mode LIVE) ===
+   Tempel URL Web App Apps Script di antara tanda kutip di bawah ini.
+   Selama masih kosong, aplikasi berjalan mode lokal (data hanya di perangkat ini). */
+const APPS_SCRIPT_URL = "";
+const serverMode = APPS_SCRIPT_URL.length > 10;
+let lastLocalEditAt = 0;
+
 const MAPELS = {
   tps: {
     label: "TPS SNBT",
@@ -124,27 +131,29 @@ function renderTable() {
     if (f !== "all" && statusOf(st, mapel, to) !== f) return;
     shown++;
     const tr = document.createElement("tr");
+    const ed = canEdit();
     const cells = items().map(c => {
       const cell = st.prog[mapel][to][c];
-      return `<td class="${cell.kerja ? "cell-done" : ""}"><input type="checkbox" data-k="kerja" data-s="${c}" ${cell.kerja ? "checked" : ""}></td>
-              <td class="${cell.kaji ? "cell-done" : ""}"><input type="checkbox" data-k="kaji" data-s="${c}" ${cell.kaji ? "checked" : ""}></td>
-              <td><input class="score" type="number" min="0" max="1000" placeholder="—" data-s="${c}" value="${cell.skor}"></td>`;
+      return `<td class="${cell.kerja ? "cell-done" : ""}"><input type="checkbox" data-k="kerja" data-s="${c}" ${cell.kerja ? "checked" : ""} ${ed ? "" : "disabled"}></td>
+              <td class="${cell.kaji ? "cell-done" : ""}"><input type="checkbox" data-k="kaji" data-s="${c}" ${cell.kaji ? "checked" : ""} ${ed ? "" : "disabled"}></td>
+              <td><input class="score" type="number" min="0" max="1000" placeholder="—" data-s="${c}" value="${cell.skor}" ${ed ? "" : "disabled"}></td>`;
     }).join("");
     const p = progressOf(st, mapel, to), status = statusOf(st, mapel, to);
     tr.innerHTML = `<td>${shown}</td>
-      <td class="left"><input class="name" value="${esc(st.nama)}" placeholder="Nama siswa"></td>
-      <td><input class="kelas" value="${esc(st.kelas)}" placeholder="Kelas"></td>
+      <td class="left"><input class="name" value="${esc(st.nama)}" placeholder="Nama siswa" ${ed && !serverMode ? "" : "disabled"}></td>
+      <td><input class="kelas" value="${esc(st.kelas)}" placeholder="Kelas" ${ed && !serverMode ? "" : "disabled"}></td>
       ${cells}
       <td class="prog">${p}%</td>
       <td><span class="badge ${status}">${status === "selesai" ? "✅ Selesai" : status === "proses" ? "⏳ Proses" : "Belum"}</span></td>
-      <td class="left"><input class="note" placeholder="Catatan guru…" value="${esc(st.catatan[mapel][to] || "")}"></td>
-      <td class="no-print"><button class="del" title="Hapus siswa">✕</button></td>`;
+      <td class="left"><input class="note" placeholder="Catatan guru…" value="${esc(st.catatan[mapel][to] || "")}" ${ed ? "" : "disabled"}></td>
+      <td class="no-print">${ed ? `<button class="del" title="Hapus siswa">✕</button>` : ""}</td>`;
     tr.querySelector(".name").addEventListener("input", e => { st.nama = e.target.value; persistOnly(); renderSummary(); renderMatrix(); });
     tr.querySelector(".kelas").addEventListener("input", e => { st.kelas = e.target.value; persistOnly(); });
-    tr.querySelector(".note").addEventListener("input", e => { st.catatan[mapel][to] = e.target.value; persistOnly(); });
-    tr.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.addEventListener("change", e => { st.prog[mapel][to][e.target.dataset.s][e.target.dataset.k] = e.target.checked; save(); }));
-    tr.querySelectorAll(".score").forEach(inp => inp.addEventListener("input", e => { st.prog[mapel][to][e.target.dataset.s].skor = e.target.value; persistOnly(); renderSummary(); }));
-    tr.querySelector(".del").addEventListener("click", () => { if (confirm(`Hapus ${st.nama || "siswa ini"} beserta semua progress-nya?`)) { state.students.splice(i, 1); save(); } });
+    tr.querySelector(".note").addEventListener("input", e => { st.catatan[mapel][to] = e.target.value; lastLocalEditAt = Date.now(); persistOnly(); queueSaveCatatan(st, mapel, to); });
+    tr.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.addEventListener("change", e => { st.prog[mapel][to][e.target.dataset.s][e.target.dataset.k] = e.target.checked; lastLocalEditAt = Date.now(); save(); queueSaveCell(st, mapel, to, e.target.dataset.s); }));
+    tr.querySelectorAll(".score").forEach(inp => inp.addEventListener("input", e => { st.prog[mapel][to][e.target.dataset.s].skor = e.target.value; lastLocalEditAt = Date.now(); persistOnly(); renderSummary(); queueSaveCell(st, mapel, to, e.target.dataset.s); }));
+    const delBtn = tr.querySelector(".del");
+    if (delBtn) delBtn.addEventListener("click", () => { if (confirm(`Hapus ${st.nama || "siswa ini"} beserta semua progress-nya?`)) { state.students.splice(i, 1); save(); if (serverMode) apiPost({ action: "deleteStudent", nama: st.nama, guru: currentTeacher() }); } });
     tbody.appendChild(tr);
   });
   if (!state.students.length) tbody.innerHTML = `<tr><td colspan="${colspan}" class="hint">Belum ada siswa. Tambahkan nama siswa di panel di atas — daftar yang sama berlaku untuk semua mapel & TO.</td></tr>`;
@@ -184,13 +193,18 @@ function renderAll(tabs = true) { renderMapelTabs(); if (tabs) renderTabs(); els
 
 $("btnAdd").addEventListener("click", () => {
   const nama = $("inpNama").value.trim(); if (!nama) return alert("Isi nama siswa dulu.");
-  state.students.push(emptyStudent(nama, $("inpKelas").value.trim())); $("inpNama").value = ""; save();
+  const kelas = $("inpKelas").value.trim();
+  state.students.push(emptyStudent(nama, kelas)); $("inpNama").value = ""; save();
+  if (serverMode) apiPost({ action: "addStudents", students: [{ nama, kelas }], guru: currentTeacher() });
 });
 $("btnBulk").addEventListener("click", () => {
+  const added = [];
   $("bulkText").value.split("\n").map(l => l.trim()).filter(Boolean).forEach(l => {
-    const [nama, kelas = ""] = l.split(";").map(x => x.trim()); if (nama) state.students.push(emptyStudent(nama, kelas));
+    const [nama, kelas = ""] = l.split(";").map(x => x.trim());
+    if (nama && !state.students.some(s => s.nama.toLowerCase() === nama.toLowerCase())) { state.students.push(emptyStudent(nama, kelas)); added.push({ nama, kelas }); }
   });
   $("bulkText").value = ""; save();
+  if (serverMode && added.length) apiPost({ action: "addStudents", students: added, guru: currentTeacher() });
 });
 $("inpSearch").addEventListener("input", () => renderTable());
 $("selFilter").addEventListener("change", () => renderTable());
@@ -331,4 +345,66 @@ $("btnLock").addEventListener("click", () => setAdminVisible(false));
 $("btnChangePin").addEventListener("click", () => openPinModal("change"));
 { const t = sessionStorage.getItem("adminTeacher"); if (t && getAccounts()[t]) setAdminVisible(true, t); }
 
+/* --- Hak edit & sinkronisasi Google Sheets --- */
+function currentTeacher() { return sessionStorage.getItem("adminTeacher") || state.guru || ""; }
+function canEdit() {
+  if (!serverMode) return true; // mode lokal: seperti versi sebelumnya
+  const t = sessionStorage.getItem("adminTeacher");
+  return !!(t && getAccounts()[t]);
+}
+function applyEditGating() {
+  const ed = canEdit();
+  $("addPanel").hidden = serverMode && !ed;
+  $("viewBanner").hidden = !serverMode || ed;
+  $("btnRefresh").hidden = !serverMode;
+  $("syncStatus").textContent = serverMode
+    ? (ed ? `☁ Live (Sheets) — login sebagai guru ${currentTeacher()}` : "☁ Live (Sheets) — mode lihat saja")
+    : "Mode lokal (belum terhubung Sheets)";
+}
+function setSync(text) { $("syncStatus").textContent = text; }
+async function apiPost(payload) {
+  if (!serverMode) return;
+  setSync("⏳ Menyimpan ke Sheets…");
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "server error");
+    setSync(`☁ Tersimpan ke Sheets — ${new Date().toLocaleTimeString("id-ID")}`);
+  } catch (e) { setSync("⚠ Gagal menyimpan ke Sheets — cek koneksi, lalu Refresh"); }
+}
+const debounceTimers = {};
+function debounce(key, fn, ms = 900) { clearTimeout(debounceTimers[key]); debounceTimers[key] = setTimeout(fn, ms); }
+function queueSaveCell(st, mapel, to, item) {
+  if (!serverMode) return;
+  const cell = st.prog[mapel][to][item];
+  debounce(`cell|${st.nama}|${mapel}|${to}|${item}`, () => apiPost({ action: "saveCell", nama: st.nama, mapel, to, item, kerja: cell.kerja, kaji: cell.kaji, skor: cell.skor, guru: currentTeacher() }));
+}
+function queueSaveCatatan(st, mapel, to) {
+  if (!serverMode) return;
+  debounce(`note|${st.nama}|${mapel}|${to}`, () => apiPost({ action: "saveCatatan", nama: st.nama, mapel, to, catatan: st.catatan[mapel][to], guru: currentTeacher() }));
+}
+async function loadFromServer(manual) {
+  if (!serverMode) return;
+  if (Date.now() - lastLocalEditAt < 5000) return; // jangan timpa edit yang baru saja dibuat
+  try {
+    if (manual) setSync("⏳ Mengambil data terbaru…");
+    const res = await fetch(APPS_SCRIPT_URL + "?action=getAll");
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "server error");
+    const students = (data.students || []).map(s => emptyStudent(s.nama, s.kelas || ""));
+    const byName = Object.fromEntries(students.map(s => [s.nama, s]));
+    (data.progress || []).forEach(r => { const st = byName[r.nama]; if (st && st.prog[r.mapel] && st.prog[r.mapel][r.to] && r.item in st.prog[r.mapel][r.to]) st.prog[r.mapel][r.to][r.item] = { kerja: !!r.kerja, kaji: !!r.kaji, skor: r.skor ?? "" }; });
+    (data.catatan || []).forEach(r => { const st = byName[r.nama]; if (st && st.catatan[r.mapel]) st.catatan[r.mapel][r.to] = r.catatan || ""; });
+    state.students = students;
+    persistOnly(); renderAll();
+    setSync(`☁ Live (Sheets) — diperbarui ${new Date().toLocaleTimeString("id-ID")}${canEdit() ? " — guru " + currentTeacher() : " — mode lihat saja"}`);
+  } catch (e) { if (manual) setSync("⚠ Gagal mengambil data — cek koneksi / URL Apps Script"); }
+}
+$("btnRefresh").addEventListener("click", () => { lastLocalEditAt = 0; loadFromServer(true); });
+
+const _setAdminVisible = setAdminVisible;
+setAdminVisible = function (v, teacher) { _setAdminVisible(v, teacher); applyEditGating(); renderAll(); };
+
 renderAll();
+applyEditGating();
+if (serverMode) { loadFromServer(false); setInterval(() => loadFromServer(false), 30000); }

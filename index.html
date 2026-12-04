@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Progress Tracker SNBT — TO 1–7 | Prosus Inten</title>
 <meta name="description" content="Guru mapel mengecek progress siswa: TPS SNBT (PU, PPU, PBM, PK) dan Literasi Bahasa Indonesia (Saintek, Soshum, Sastra) di 7 Try Out.">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
 </head>
 <body>
@@ -15,6 +15,8 @@
     <div><strong>PROSUS INTEN</strong><small>Belajar Sesuai Cara Kerja Otak — Jawa Timur</small></div>
   </div>
   <div class="actions">
+    <span id="syncStatus" class="sync-status">Mode lokal (belum terhubung Sheets)</span>
+    <button id="btnRefresh" class="btn" hidden>🔄 Refresh Live</button>
     <button id="btnAdmin" class="btn primary">🔒 Menu Admin</button>
     <span id="adminMenu" hidden>
       <button id="btnCsv" class="btn">⬇ Export CSV</button>
@@ -54,7 +56,9 @@
 
   <nav class="to-tabs no-print" id="toTabs"></nav>
 
-  <section class="panel no-print">
+  <div id="viewBanner" class="view-banner" hidden>👀 <b>Mode lihat saja (live)</b> — data ini terhubung ke Google Sheets dan bisa dilihat semua guru & siswa. Untuk mengisi / mengubah, login dulu lewat tombol 🔒 Menu Admin sebagai guru.</div>
+
+  <section class="panel no-print" id="addPanel">
     <h2>👥 Siswa — <span id="mapelLabel2">TPS SNBT</span>, TO <span id="currentToLabel">1</span></h2>
     <div class="row">
       <input type="text" id="inpNama" placeholder="Nama siswa">
@@ -128,6 +132,6 @@
 </div>
 
 <footer>Progress Tracker SNBT — Prosus Inten Jawa Timur • Data hanya di perangkat guru, tidak dikirim ke server.</footer>
-<script src="script.js?v=5"></script>
+<script src="script.js?v=6"></script>
 </body>
 </html>
