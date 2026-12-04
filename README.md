@@ -20,13 +20,15 @@ Aplikasi web untuk **guru mapel** mengecek progress siswa di **7 Try Out (TO 1�
 - **⏳ Proses** — sebagian subtes sudah kerja / kaji
 - **✅ Selesai** — keempat subtes sudah Kerja + Kaji (progres 100%)
 
-## Menu Admin (PIN)
-Menu **Export CSV / Export JSON / Import JSON / Cetak-PDF / Reset** tidak tampil untuk pengunjung biasa — hanya muncul setelah admin menekan **🔒 Menu Admin** dan memasukkan PIN.
+## Menu Admin (akun per guru)
+Menu **Export CSV / Export JSON / Import JSON / Cetak-PDF / Reset** tidak tampil untuk pengunjung biasa — hanya muncul setelah guru login lewat **🔒 Menu Admin**.
 
-- Pertama kali di perangkat admin: admin membuat PIN-nya sendiri (tidak ada PIN bawaan di kode)
-- PIN disimpan sebagai hash SHA-256 di perangkat itu saja; ada tombol **Ganti PIN** dan **Kunci Menu**
-- Menu terkunci lagi saat tab ditutup
-- Catatan: situs statis tanpa login server, jadi PIN ini pengaman tampilan di perangkat, bukan keamanan tingkat server. Data tiap perangkat memang terpisah (localStorage masing-masing), jadi Export/Reset di perangkat siswa tidak menyentuh data di perangkat guru.
+- Hanya guru dalam daftar yang bisa membuat akun: **YG, BL, OD, ID, ER, SN, DD, FZ, IN, JM, SI, AK, BQ, SK, Stefen, Nita** (16 guru; sistem membatasi maks. **18 akun**, 2 slot tersisa untuk nama tambahan)
+- Cara daftar/login: pilih kode/nama guru → bila belum terdaftar, buat PIN pribadi; bila sudah, masukkan PIN itu
+- PIN disimpan sebagai hash SHA-256 per guru di perangkat itu saja; ada tombol **Ganti PIN** dan **Kunci Menu**; menu terkunci lagi saat tab ditutup
+- Guru yang login otomatis tercatat sebagai Guru Pengisi
+- PIN lama versi 1-PIN-bersama tidak berlaku lagi — guru mendaftar ulang dengan kode namanya
+- Catatan: situs statis tanpa login server, jadi ini pengaman tampilan di perangkat, bukan keamanan tingkat server. Data tiap perangkat memang terpisah (localStorage masing-masing), jadi Export/Reset di perangkat siswa tidak menyentuh data di perangkat guru.
 
 ## Fitur
 - Rekap Semua TO: kartu TO 1–7 berisi jumlah & % siswa selesai

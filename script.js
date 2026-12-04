@@ -214,60 +214,96 @@ $("btnReset").addEventListener("click", () => { if (confirm("Hapus semua data pr
 function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href); }
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
-/* --- Menu Admin (PIN) ---
+/* --- Menu Admin (akun per guru) ---
    Menu Export/Import/Cetak/Reset disembunyikan dari pengunjung biasa.
-   - Pertama kali tombol "Menu Admin" diklik di perangkat admin, admin membuat PIN sendiri.
-   - PIN hanya disimpan sebagai hash SHA-256 di perangkat itu (tidak ada PIN bawaan di kode).
-   - Menu terbuka hanya selama sesi browser ini (sessionStorage), terkunci lagi saat tab ditutup / tombol Kunci diklik.
-   Catatan jujur: ini situs statis tanpa login server, jadi PIN ini pengaman tampilan di perangkat,
-   bukan keamanan tingkat server. Data tiap perangkat tetap terpisah (localStorage masing-masing). */
-const PIN_KEY = "prosus-inten-snbt-admin-pin";
-async function hashPin(pin) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("inten-" + pin));
+   - Hanya guru dalam daftar TEACHERS yang bisa membuat akun: pilih kode/nama guru, lalu buat PIN pribadi.
+   - Daftar saat ini 16 guru (batas sistem maks. 18 akun — 2 slot tersisa untuk nama tambahan dari admin).
+   - PIN disimpan sebagai hash SHA-256 per guru di perangkat itu; tidak ada PIN bawaan di kode.
+   - Menu terbuka hanya selama sesi browser ini, terkunci lagi saat tab ditutup / tombol Kunci diklik.
+   - Guru yang login tercatat otomatis sebagai Guru Pengisi.
+   Catatan: situs statis tanpa login server — ini pengaman tampilan di perangkat, bukan keamanan tingkat server. */
+const TEACHERS = ["YG", "BL", "OD", "ID", "ER", "SN", "DD", "FZ", "IN", "JM", "SI", "AK", "BQ", "SK", "Stefen", "Nita"];
+const MAX_TEACHER_ACCOUNTS = 18;
+const ACCOUNTS_KEY = "prosus-inten-snbt-teacher-accounts-v1";
+const getAccounts = () => { try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY)) || {}; } catch { return {}; } };
+const setAccounts = a => localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(a));
+async function hashPin(pin, teacher) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("inten-" + teacher + "-" + pin));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
-function setAdminVisible(v) {
+function setAdminVisible(v, teacher) {
   $("adminMenu").hidden = !v;
   $("btnAdmin").hidden = v;
-  if (v) sessionStorage.setItem("adminUnlocked", "1"); else sessionStorage.removeItem("adminUnlocked");
+  if (v) {
+    if (teacher) {
+      sessionStorage.setItem("adminTeacher", teacher);
+      state.guru = teacher; $("inpGuru").value = teacher; persistOnly();
+    }
+  } else sessionStorage.removeItem("adminTeacher");
+  renderTable();
 }
 /* Modal PIN di dalam halaman (bukan prompt() bawaan browser, yang sering tidak muncul di HP/webview) */
-let pinMode = "enter"; // "create" | "enter" | "change"
-function openPinModal(mode) {
-  pinMode = mode;
-  const hasPin = !!localStorage.getItem(PIN_KEY);
-  if (mode === "enter" && !hasPin) mode = pinMode = "create";
-  $("pinModal").hidden = false;
-  $("pinMsg").textContent = "";
-  ["pinOld", "pinInput", "pinConfirm"].forEach(id => $(id).value = "");
-  $("pinOldWrap").hidden = mode !== "change";
-  $("pinConfirmWrap").hidden = mode === "enter";
-  $("pinTitle").textContent = mode === "create" ? "🔒 Buat PIN Admin" : mode === "change" ? "🔑 Ganti PIN" : "🔒 Menu Admin";
-  $("pinDesc").textContent = mode === "create"
-    ? "Pertama kali di perangkat ini: buat PIN Admin (minimal 4 karakter). Jangan dibagikan ke siswa."
-    : mode === "change" ? "Isi PIN lama, lalu PIN baru dua kali." : "Masukkan PIN Admin untuk membuka menu Export / Import / Cetak / Reset.";
-  $("pinSubmit").textContent = mode === "create" ? "Simpan PIN & Buka Menu" : mode === "change" ? "Ganti PIN" : "Buka Menu Admin";
-  setTimeout(() => $(mode === "change" ? "pinOld" : "pinInput").focus(), 50);
+let pinMode = "enter"; // "create" | "enter" | "change" — create/enter ditentukan dari akun guru terpilih
+function fillTeacherOptions(preselect) {
+  const accounts = getAccounts();
+  $("pinTeacher").innerHTML = TEACHERS.map(t =>
+    `<option value="${t}" ${t === preselect ? "selected" : ""}>${t}${accounts[t] ? " — sudah terdaftar" : " — belum terdaftar"}</option>`).join("");
 }
+function refreshPinMode() {
+  const teacher = $("pinTeacher").value, accounts = getAccounts();
+  if (pinMode === "change") return;
+  pinMode = accounts[teacher] ? "enter" : "create";
+  $("pinConfirmWrap").hidden = pinMode === "enter";
+  $("pinTitle").textContent = pinMode === "create" ? "🔒 Daftar Akun Guru" : "🔒 Menu Admin Guru";
+  $("pinDesc").textContent = pinMode === "create"
+    ? `Guru ${teacher} belum punya akun di perangkat ini. Buat PIN pribadi (minimal 4 karakter). Terdaftar ${Object.keys(accounts).length} dari maks. ${MAX_TEACHER_ACCOUNTS} akun guru.`
+    : `Masukkan PIN pribadi guru ${teacher} untuk membuka menu Export / Import / Cetak / Reset.`;
+  $("pinSubmit").textContent = pinMode === "create" ? "Daftar & Buka Menu" : "Buka Menu Admin";
+}
+function openPinModal(mode) {
+  const logged = sessionStorage.getItem("adminTeacher");
+  fillTeacherOptions(mode === "change" && logged ? logged : undefined);
+  if (mode === "change") {
+    pinMode = "change";
+    $("pinModal").hidden = false; $("pinMsg").textContent = "";
+    ["pinOld", "pinInput", "pinConfirm"].forEach(id => $(id).value = "");
+    $("pinTeacher").disabled = true;
+    $("pinOldWrap").hidden = false; $("pinConfirmWrap").hidden = false;
+    $("pinTitle").textContent = "🔑 Ganti PIN";
+    $("pinDesc").textContent = "Isi PIN lama, lalu PIN baru dua kali.";
+    $("pinSubmit").textContent = "Ganti PIN";
+  } else {
+    pinMode = "enter";
+    $("pinModal").hidden = false; $("pinMsg").textContent = "";
+    ["pinOld", "pinInput", "pinConfirm"].forEach(id => $(id).value = "");
+    $("pinTeacher").disabled = false;
+    $("pinOldWrap").hidden = true;
+    refreshPinMode();
+  }
+  setTimeout(() => $("pinInput").focus(), 50);
+}
+$("pinTeacher").addEventListener("change", refreshPinMode);
 function closePinModal() { $("pinModal").hidden = true; }
 $("pinCancel").addEventListener("click", closePinModal);
 $("pinModal").addEventListener("click", e => { if (e.target === $("pinModal")) closePinModal(); });
 $("pinSubmit").addEventListener("click", async () => {
-  const pin = $("pinInput").value, msg = $("pinMsg");
+  const pin = $("pinInput").value, msg = $("pinMsg"), teacher = $("pinTeacher").value, accounts = getAccounts();
   try {
     if (pinMode === "create") {
+      if (!TEACHERS.includes(teacher)) { msg.textContent = "Kode guru tidak ada di daftar."; return; }
+      if (Object.keys(accounts).length >= MAX_TEACHER_ACCOUNTS) { msg.textContent = "Kuota akun guru sudah penuh (maks. 18)."; return; }
       if (pin.length < 4) { msg.textContent = "PIN minimal 4 karakter."; return; }
       if (pin !== $("pinConfirm").value) { msg.textContent = "PIN dan ulangan PIN tidak sama."; return; }
-      localStorage.setItem(PIN_KEY, await hashPin(pin));
-      closePinModal(); setAdminVisible(true);
+      accounts[teacher] = await hashPin(pin, teacher); setAccounts(accounts);
+      closePinModal(); setAdminVisible(true, teacher);
     } else if (pinMode === "change") {
-      if (await hashPin($("pinOld").value) !== localStorage.getItem(PIN_KEY)) { msg.textContent = "PIN lama salah."; return; }
+      if (await hashPin($("pinOld").value, teacher) !== accounts[teacher]) { msg.textContent = "PIN lama salah."; return; }
       if (pin.length < 4) { msg.textContent = "PIN baru minimal 4 karakter."; return; }
       if (pin !== $("pinConfirm").value) { msg.textContent = "PIN baru dan ulangannya tidak sama."; return; }
-      localStorage.setItem(PIN_KEY, await hashPin(pin));
+      accounts[teacher] = await hashPin(pin, teacher); setAccounts(accounts);
       closePinModal();
     } else {
-      if (await hashPin(pin) === localStorage.getItem(PIN_KEY)) { closePinModal(); setAdminVisible(true); }
+      if (await hashPin(pin, teacher) === accounts[teacher]) { closePinModal(); setAdminVisible(true, teacher); }
       else msg.textContent = "PIN salah, coba lagi.";
     }
   } catch { msg.textContent = "Gagal memproses PIN di browser ini."; }
@@ -276,6 +312,6 @@ $("pinSubmit").addEventListener("click", async () => {
 $("btnAdmin").addEventListener("click", () => openPinModal("enter"));
 $("btnLock").addEventListener("click", () => setAdminVisible(false));
 $("btnChangePin").addEventListener("click", () => openPinModal("change"));
-if (sessionStorage.getItem("adminUnlocked") === "1" && localStorage.getItem(PIN_KEY)) setAdminVisible(true);
+{ const t = sessionStorage.getItem("adminTeacher"); if (t && getAccounts()[t]) setAdminVisible(true, t); }
 
 renderAll();

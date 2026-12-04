@@ -51,7 +51,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
 .modal-box{background:#fff;border-radius:14px;padding:22px;width:100%;max-width:360px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .modal-box h3{margin:0 0 6px;color:var(--brown)}
 .modal-box label{display:block;font-size:14px;margin:12px 0 0}
-.modal-box input{width:100%;border:1px solid #c9c0ae;border-radius:8px;padding:12px;font-size:18px;margin-top:5px}
+.modal-box input,.modal-box select{width:100%;border:1px solid #c9c0ae;border-radius:8px;padding:12px;font-size:18px;margin-top:5px;background:#fff}
 .pin-msg{color:var(--danger);font-size:14px;min-height:18px;margin:10px 0 0}
 @media(max-width:640px){.wrap{padding:20px 12px}h1{font-size:26px}}
 @media print{.no-print{display:none!important}body{background:#fff}.wrap{box-shadow:none;max-width:none}input.score,input.note{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
