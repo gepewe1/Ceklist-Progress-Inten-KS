@@ -35,7 +35,7 @@ const MAPELS = {
 };
 const itemsOf = mk => MAPELS[mk].groups.flatMap(g => g.items.map(i => i.code));
 
-const emptyTo = mk => Object.fromEntries(itemsOf(mk).map(c => [c, { kerja: false, kaji: false, skor: "" }]));
+const emptyTo = mk => Object.fromEntries(itemsOf(mk).map(c => [c, { done: false }]));
 const emptyProg = () => Object.fromEntries(Object.keys(MAPELS).map(mk => [mk, Object.fromEntries(TOS.map(t => [t, emptyTo(mk)]))]));
 const emptyCatatan = () => Object.fromEntries(Object.keys(MAPELS).map(mk => [mk, Object.fromEntries(TOS.map(t => [t, ""]))]));
 const emptyStudent = (nama = "", kelas = "") => ({ nama, kelas, prog: emptyProg(), catatan: emptyCatatan() });
@@ -50,7 +50,15 @@ function load() {
     // Migrasi format lama (hanya TPS, field student.to) ke format baru
     s.students = (s.students || []).map(st => {
       const base = emptyStudent(st.nama || "", st.kelas || "");
-      if (st.prog) { base.prog = { ...base.prog, ...st.prog }; }
+      if (st.prog) {
+        Object.keys(base.prog).forEach(mp => TOS.forEach(t => {
+          const src = st.prog[mp] && st.prog[mp][t]; if (!src) return;
+          Object.keys(base.prog[mp][t]).forEach(code => {
+            const old = src[code]; if (!old) return;
+            base.prog[mp][t][code] = ("done" in old) ? { done: !!old.done } : { done: !!(old.kerja || old.kaji) };
+          });
+        }));
+      }
       else if (st.to) { TOS.forEach(t => { if (st.to[t]) base.prog.tps[t] = { ...base.prog.tps[t], ...st.to[t] }; }); }
       if (st.catatan) {
         if (typeof st.catatan[1] === "string" || typeof st.catatan["1"] === "string") TOS.forEach(t => base.catatan.tps[t] = st.catatan[t] || "");
@@ -67,15 +75,11 @@ function save() { persistOnly(); renderAll(false); }
 const mk = () => state.currentMapel;
 const items = () => itemsOf(mk());
 function progressOf(st, mapel, to) {
-  const list = itemsOf(mapel); let done = 0;
-  list.forEach(c => { const cell = st.prog[mapel][to][c]; if (cell.kerja) done++; if (cell.kaji) done++; });
-  return Math.round(done / (list.length * 2) * 100);
+  const list = itemsOf(mapel);
+  const done = list.filter(c => st.prog[mapel][to][c].done).length;
+  return Math.round(done / list.length * 100);
 }
 function statusOf(st, mapel, to) { const p = progressOf(st, mapel, to); return p === 0 ? "belum" : p === 100 ? "selesai" : "proses"; }
-function avgScore(st, mapel, to) {
-  const vals = itemsOf(mapel).map(c => parseFloat(st.prog[mapel][to][c].skor)).filter(v => !isNaN(v));
-  return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
-}
 
 const $ = id => document.getElementById(id);
 [["inpGuru", "guru"], ["inpKelasAmpu", "kelasAmpu"], ["inpTanggal", "tanggal"]].forEach(([id, key]) => {
@@ -109,16 +113,14 @@ function renderTabs() {
 }
 function renderHead() {
   const groups = MAPELS[mk()].groups;
-  const totalCols = items().length * 3;
   $("thead").innerHTML = `
     <tr>
-      <th rowspan="3">No</th><th rowspan="3" class="left">NAMA SISWA</th><th rowspan="3">KELAS</th>
-      ${groups.map(g => `<th colspan="${g.items.length * 3}" class="group-head">${g.label}</th>`).join("")}
-      <th rowspan="3">PROGRES</th><th rowspan="3">STATUS</th><th rowspan="3" class="left">CATATAN GURU</th><th rowspan="3" class="no-print"></th>
+      <th rowspan="2">No</th><th rowspan="2" class="left">NAMA SISWA</th><th rowspan="2">KELAS</th>
+      ${groups.map(g => `<th colspan="${g.items.length}" class="group-head">${g.label}</th>`).join("")}
+      <th rowspan="2">PROGRES</th><th rowspan="2">STATUS</th><th rowspan="2" class="left">CATATAN GURU</th><th rowspan="2" class="no-print"></th>
     </tr>
-    <tr>${groups.flatMap(g => g.items.map(i => `<th colspan="3">${i.code}<br><small>${i.name}</small></th>`)).join("")}</tr>
-    <tr>${items().map(() => `<th class="mini">Kerja</th><th class="mini">Kaji</th><th class="mini">Skor</th>`).join("")}</tr>`;
-  return totalCols + 6;
+    <tr>${groups.flatMap(g => g.items.map(i => `<th>${i.code}<br><small>${i.name}</small></th>`)).join("")}</tr>`;
+  return items().length + 6;
 }
 function renderTable() {
   const colspan = renderHead();
@@ -134,9 +136,7 @@ function renderTable() {
     const ed = canEdit();
     const cells = items().map(c => {
       const cell = st.prog[mapel][to][c];
-      return `<td class="${cell.kerja ? "cell-done" : ""}"><input type="checkbox" data-k="kerja" data-s="${c}" ${cell.kerja ? "checked" : ""} ${ed ? "" : "disabled"}></td>
-              <td class="${cell.kaji ? "cell-done" : ""}"><input type="checkbox" data-k="kaji" data-s="${c}" ${cell.kaji ? "checked" : ""} ${ed ? "" : "disabled"}></td>
-              <td><input class="score" type="number" min="0" max="1000" placeholder="—" data-s="${c}" value="${cell.skor}" ${ed ? "" : "disabled"}></td>`;
+      return `<td class="${cell.done ? "cell-done" : ""}"><input type="checkbox" class="bigcheck" data-s="${c}" ${cell.done ? "checked" : ""} ${ed ? "" : "disabled"} title="Sudah melakukan progress"></td>`;
     }).join("");
     const p = progressOf(st, mapel, to), status = statusOf(st, mapel, to);
     tr.innerHTML = `<td>${shown}</td>
@@ -150,8 +150,7 @@ function renderTable() {
     tr.querySelector(".name").addEventListener("input", e => { st.nama = e.target.value; persistOnly(); renderSummary(); renderMatrix(); });
     tr.querySelector(".kelas").addEventListener("input", e => { st.kelas = e.target.value; persistOnly(); });
     tr.querySelector(".note").addEventListener("input", e => { st.catatan[mapel][to] = e.target.value; lastLocalEditAt = Date.now(); persistOnly(); queueSaveCatatan(st, mapel, to); });
-    tr.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.addEventListener("change", e => { st.prog[mapel][to][e.target.dataset.s][e.target.dataset.k] = e.target.checked; lastLocalEditAt = Date.now(); save(); queueSaveCell(st, mapel, to, e.target.dataset.s); }));
-    tr.querySelectorAll(".score").forEach(inp => inp.addEventListener("input", e => { st.prog[mapel][to][e.target.dataset.s].skor = e.target.value; lastLocalEditAt = Date.now(); persistOnly(); renderSummary(); queueSaveCell(st, mapel, to, e.target.dataset.s); }));
+    tr.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.addEventListener("change", e => { st.prog[mapel][to][e.target.dataset.s].done = e.target.checked; lastLocalEditAt = Date.now(); save(); queueSaveCell(st, mapel, to, e.target.dataset.s); }));
     const delBtn = tr.querySelector(".del");
     if (delBtn) delBtn.addEventListener("click", () => { if (confirm(`Hapus ${st.nama || "siswa ini"} beserta semua progress-nya?`)) { state.students.splice(i, 1); save(); if (serverMode) apiPost({ action: "deleteStudent", nama: st.nama, guru: currentTeacher() }); } });
     tbody.appendChild(tr);
@@ -162,14 +161,11 @@ function renderTable() {
   const n = state.students.length;
   const selesai = state.students.filter(s => statusOf(s, mapel, to) === "selesai").length;
   const proses = state.students.filter(s => statusOf(s, mapel, to) === "proses").length;
-  const scores = state.students.map(s => avgScore(s, mapel, to)).filter(v => v !== null);
-  const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : "—";
   $("toStats").innerHTML = `
     <div class="stat">${MAPELS[mapel].label} — TO ${to} — Siswa<br><b>${n}</b></div>
     <div class="stat">✅ Selesai semua<br><b>${selesai} / ${n}</b></div>
     <div class="stat">⏳ Sedang proses<br><b>${proses}</b></div>
     <div class="stat">Belum mulai<br><b>${n - selesai - proses}</b></div>
-    <div class="stat">Rata-rata skor<br><b>${avg}</b></div>
     <div class="stat">Diisi oleh guru<br><b>${esc(state.guru) || "—"}</b></div>`;
 }
 function renderSummary() {
@@ -213,9 +209,9 @@ $("btnPrint").addEventListener("click", () => window.print());
 $("btnExport").addEventListener("click", () => download(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }), "progress-snbt-to1-7.json"));
 $("btnCsv").addEventListener("click", () => {
   const head = ["Nama", "Kelas", "Guru", "Mapel",
-    ...Object.keys(MAPELS).flatMap(mp => TOS.flatMap(t => itemsOf(mp).flatMap(c => [`${MAPELS[mp].label} TO${t} ${c} Kerja`, `${MAPELS[mp].label} TO${t} ${c} Kaji`, `${MAPELS[mp].label} TO${t} ${c} Skor`]).concat([`${MAPELS[mp].label} TO${t} Progres%`, `${MAPELS[mp].label} TO${t} Catatan`])))];
+    ...Object.keys(MAPELS).flatMap(mp => TOS.flatMap(t => itemsOf(mp).map(c => `${MAPELS[mp].label} TO${t} ${c} Sudah Progress`).concat([`${MAPELS[mp].label} TO${t} Progres%`, `${MAPELS[mp].label} TO${t} Catatan`])))];
   const rows = state.students.map(st => [st.nama, st.kelas, state.guru, "",
-    ...Object.keys(MAPELS).flatMap(mp => TOS.flatMap(t => [...itemsOf(mp).flatMap(c => { const cell = st.prog[mp][t][c]; return [cell.kerja ? "Ya" : "Tidak", cell.kaji ? "Ya" : "Tidak", cell.skor]; }), progressOf(st, mp, t), st.catatan[mp][t] || ""]))]);
+    ...Object.keys(MAPELS).flatMap(mp => TOS.flatMap(t => [...itemsOf(mp).map(c => st.prog[mp][t][c].done ? "Ya" : "Belum"), progressOf(st, mp, t), st.catatan[mp][t] || ""]))]);
   // Kolom Mapel diisi per blok di header; baris data memakai blok TPS lalu LBI berurutan.
   const csv = [head, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
   download(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }), "progress-snbt-to1-7.csv");
@@ -377,7 +373,7 @@ function debounce(key, fn, ms = 900) { clearTimeout(debounceTimers[key]); deboun
 function queueSaveCell(st, mapel, to, item) {
   if (!serverMode) return;
   const cell = st.prog[mapel][to][item];
-  debounce(`cell|${st.nama}|${mapel}|${to}|${item}`, () => apiPost({ action: "saveCell", nama: st.nama, mapel, to, item, kerja: cell.kerja, kaji: cell.kaji, skor: cell.skor, guru: currentTeacher() }));
+  debounce(`cell|${st.nama}|${mapel}|${to}|${item}`, () => apiPost({ action: "saveCell", nama: st.nama, mapel, to, item, done: cell.done, guru: currentTeacher() }));
 }
 function queueSaveCatatan(st, mapel, to) {
   if (!serverMode) return;
@@ -393,7 +389,7 @@ async function loadFromServer(manual) {
     if (!data.ok) throw new Error(data.error || "server error");
     const students = (data.students || []).map(s => emptyStudent(s.nama, s.kelas || ""));
     const byName = Object.fromEntries(students.map(s => [s.nama, s]));
-    (data.progress || []).forEach(r => { const st = byName[r.nama]; if (st && st.prog[r.mapel] && st.prog[r.mapel][r.to] && r.item in st.prog[r.mapel][r.to]) st.prog[r.mapel][r.to][r.item] = { kerja: !!r.kerja, kaji: !!r.kaji, skor: r.skor ?? "" }; });
+    (data.progress || []).forEach(r => { const st = byName[r.nama]; if (st && st.prog[r.mapel] && st.prog[r.mapel][r.to] && r.item in st.prog[r.mapel][r.to]) st.prog[r.mapel][r.to][r.item] = { done: !!r.done }; });
     (data.catatan || []).forEach(r => { const st = byName[r.nama]; if (st && st.catatan[r.mapel]) st.catatan[r.mapel][r.to] = r.catatan || ""; });
     state.students = students;
     persistOnly(); renderAll();

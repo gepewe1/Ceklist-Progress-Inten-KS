@@ -58,3 +58,5 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
 input:disabled{color:var(--muted)}
 @media(max-width:640px){.wrap{padding:20px 12px}h1{font-size:26px}}
 @media print{.no-print{display:none!important}body{background:#fff}.wrap{box-shadow:none;max-width:none}input.score,input.note{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+input.bigcheck{width:26px;height:26px}

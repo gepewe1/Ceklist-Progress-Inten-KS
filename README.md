@@ -12,13 +12,13 @@ Aplikasi web untuk **guru mapel** mengecek progress siswa di **7 Try Out (TO 1�
   - **Saintek:** Bio (Biologi), Fis (Fisika), Kim (Kimia)
   - **Soshum:** Sej (Sejarah), Geo (Geografi), Sos (Sosiologi), Eko (Ekonomi)
   - **Sastra**
-- Per subtes, guru mencentang: **Kerja** (sudah mengerjakan) dan **Kaji** (sudah kaji ulang / bahas soal), plus mengisi **Skor** (0–1000)
+- Per bagian (subtes / kelompok bacaan), guru memberi **satu ceklis**: sudah melakukan progress atau belum. 
 - Ada kolom **Catatan Guru** per siswa per TO, dan identitas guru pengisi (nama guru, mapel, kelas yang diampu, tanggal update)
 
 ## Cara membaca status
 - **Belum** — belum ada satu pun langkah dikerjakan
-- **⏳ Proses** — sebagian subtes sudah kerja / kaji
-- **✅ Selesai** — keempat subtes sudah Kerja + Kaji (progres 100%)
+- **⏳ Proses** — sebagian bagian sudah diceklis
+- **✅ Selesai** — semua bagian di TO itu sudah diceklis (progres 100%)
 
 ## Menu Admin (akun per guru)
 Menu **Export CSV / Export JSON / Import JSON / Cetak-PDF / Reset** tidak tampil untuk pengunjung biasa — hanya muncul setelah guru login lewat **🔒 Menu Admin**.

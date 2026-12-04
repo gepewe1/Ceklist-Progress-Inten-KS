@@ -5,13 +5,13 @@
  *
  * Sheet yang dipakai (dibuat otomatis saat pertama kali dijalankan):
  * - "Siswa"    : Nama | Kelas | Guru | Waktu
- * - "Progress" : Nama | Mapel | TO | Item | Kerja | Kaji | Skor | Guru | Waktu
+ * - "Progress" : Nama | Mapel | TO | Item | Selesai | Guru | Waktu
  * - "Catatan"  : Nama | Mapel | TO | Catatan | Guru | Waktu
  */
 
 const SHEETS = {
   Siswa: ["Nama", "Kelas", "Guru", "Waktu"],
-  Progress: ["Nama", "Mapel", "TO", "Item", "Kerja", "Kaji", "Skor", "Guru", "Waktu"],
+  Progress: ["Nama", "Mapel", "TO", "Item", "Selesai", "Guru", "Waktu"],
   Catatan: ["Nama", "Mapel", "TO", "Catatan", "Guru", "Waktu"],
 };
 
@@ -39,9 +39,7 @@ function doGet(e) {
     const siswa = rows_("Siswa").data.filter(r => r[0]).map(r => ({ nama: r[0], kelas: r[1] }));
     const progress = rows_("Progress").data.filter(r => r[0]).map(r => ({
       nama: r[0], mapel: r[1], to: Number(r[2]), item: r[3],
-      kerja: r[4] === true || r[4] === "TRUE" || r[4] === "Ya",
-      kaji: r[5] === true || r[5] === "TRUE" || r[5] === "Ya",
-      skor: r[6] === "" || r[6] === null ? "" : String(r[6]),
+      done: r[4] === true || r[4] === "TRUE" || r[4] === "Ya",
     }));
     const catatan = rows_("Catatan").data.filter(r => r[0]).map(r => ({
       nama: r[0], mapel: r[1], to: Number(r[2]), catatan: r[3],
@@ -78,7 +76,7 @@ function doPost(e) {
       const { sh, data } = rows_("Progress");
       const key = r => [r[0], r[1], Number(r[2]), r[3]].join("|");
       const target = [body.nama, body.mapel, Number(body.to), body.item].join("|");
-      const row = [body.nama, body.mapel, Number(body.to), body.item, !!body.kerja, !!body.kaji, body.skor === "" ? "" : Number(body.skor), body.guru || "", now];
+      const row = [body.nama, body.mapel, Number(body.to), body.item, !!body.done, body.guru || "", now];
       let found = -1;
       data.forEach((r, i) => { if (key(r) === target) found = i; });
       if (found >= 0) sh.getRange(found + 2, 1, 1, row.length).setValues([row]);
