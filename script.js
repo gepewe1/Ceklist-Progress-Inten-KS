@@ -231,33 +231,51 @@ function setAdminVisible(v) {
   $("btnAdmin").hidden = v;
   if (v) sessionStorage.setItem("adminUnlocked", "1"); else sessionStorage.removeItem("adminUnlocked");
 }
-$("btnAdmin").addEventListener("click", async () => {
-  const saved = localStorage.getItem(PIN_KEY);
-  if (!saved) {
-    const pin = prompt("Pertama kali di perangkat ini: buat PIN Admin (minimal 4 angka, jangan dibagikan ke siswa):");
-    if (!pin) return;
-    if (pin.length < 4) return alert("PIN minimal 4 karakter.");
-    const pin2 = prompt("Ulangi PIN untuk konfirmasi:");
-    if (pin !== pin2) return alert("PIN tidak sama, ulangi lagi.");
-    localStorage.setItem(PIN_KEY, await hashPin(pin));
-    setAdminVisible(true);
-    alert("PIN Admin tersimpan di perangkat ini. Menu Admin sekarang terbuka.");
-  } else {
-    const pin = prompt("Masukkan PIN Admin:");
-    if (!pin) return;
-    if (await hashPin(pin) === saved) setAdminVisible(true);
-    else alert("PIN salah.");
-  }
+/* Modal PIN di dalam halaman (bukan prompt() bawaan browser, yang sering tidak muncul di HP/webview) */
+let pinMode = "enter"; // "create" | "enter" | "change"
+function openPinModal(mode) {
+  pinMode = mode;
+  const hasPin = !!localStorage.getItem(PIN_KEY);
+  if (mode === "enter" && !hasPin) mode = pinMode = "create";
+  $("pinModal").hidden = false;
+  $("pinMsg").textContent = "";
+  ["pinOld", "pinInput", "pinConfirm"].forEach(id => $(id).value = "");
+  $("pinOldWrap").hidden = mode !== "change";
+  $("pinConfirmWrap").hidden = mode === "enter";
+  $("pinTitle").textContent = mode === "create" ? "🔒 Buat PIN Admin" : mode === "change" ? "🔑 Ganti PIN" : "🔒 Menu Admin";
+  $("pinDesc").textContent = mode === "create"
+    ? "Pertama kali di perangkat ini: buat PIN Admin (minimal 4 karakter). Jangan dibagikan ke siswa."
+    : mode === "change" ? "Isi PIN lama, lalu PIN baru dua kali." : "Masukkan PIN Admin untuk membuka menu Export / Import / Cetak / Reset.";
+  $("pinSubmit").textContent = mode === "create" ? "Simpan PIN & Buka Menu" : mode === "change" ? "Ganti PIN" : "Buka Menu Admin";
+  setTimeout(() => $(mode === "change" ? "pinOld" : "pinInput").focus(), 50);
+}
+function closePinModal() { $("pinModal").hidden = true; }
+$("pinCancel").addEventListener("click", closePinModal);
+$("pinModal").addEventListener("click", e => { if (e.target === $("pinModal")) closePinModal(); });
+$("pinSubmit").addEventListener("click", async () => {
+  const pin = $("pinInput").value, msg = $("pinMsg");
+  try {
+    if (pinMode === "create") {
+      if (pin.length < 4) { msg.textContent = "PIN minimal 4 karakter."; return; }
+      if (pin !== $("pinConfirm").value) { msg.textContent = "PIN dan ulangan PIN tidak sama."; return; }
+      localStorage.setItem(PIN_KEY, await hashPin(pin));
+      closePinModal(); setAdminVisible(true);
+    } else if (pinMode === "change") {
+      if (await hashPin($("pinOld").value) !== localStorage.getItem(PIN_KEY)) { msg.textContent = "PIN lama salah."; return; }
+      if (pin.length < 4) { msg.textContent = "PIN baru minimal 4 karakter."; return; }
+      if (pin !== $("pinConfirm").value) { msg.textContent = "PIN baru dan ulangannya tidak sama."; return; }
+      localStorage.setItem(PIN_KEY, await hashPin(pin));
+      closePinModal();
+    } else {
+      if (await hashPin(pin) === localStorage.getItem(PIN_KEY)) { closePinModal(); setAdminVisible(true); }
+      else msg.textContent = "PIN salah, coba lagi.";
+    }
+  } catch { msg.textContent = "Gagal memproses PIN di browser ini."; }
 });
+["pinOld", "pinInput", "pinConfirm"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") $("pinSubmit").click(); }));
+$("btnAdmin").addEventListener("click", () => openPinModal("enter"));
 $("btnLock").addEventListener("click", () => setAdminVisible(false));
-$("btnChangePin").addEventListener("click", async () => {
-  const oldPin = prompt("Masukkan PIN lama:");
-  if (!oldPin || await hashPin(oldPin) !== localStorage.getItem(PIN_KEY)) return alert("PIN lama salah.");
-  const pin = prompt("Buat PIN baru (minimal 4 karakter):");
-  if (!pin || pin.length < 4) return alert("PIN minimal 4 karakter.");
-  localStorage.setItem(PIN_KEY, await hashPin(pin));
-  alert("PIN berhasil diganti.");
-});
+$("btnChangePin").addEventListener("click", () => openPinModal("change"));
 if (sessionStorage.getItem("adminUnlocked") === "1" && localStorage.getItem(PIN_KEY)) setAdminVisible(true);
 
 renderAll();

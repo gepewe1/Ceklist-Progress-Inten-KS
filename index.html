@@ -102,6 +102,27 @@
   </section>
 </main>
 
+<div id="pinModal" class="modal" hidden>
+  <div class="modal-box">
+    <h3 id="pinTitle">🔒 Menu Admin</h3>
+    <p id="pinDesc" class="hint"></p>
+    <label id="pinOldWrap" hidden>PIN lama
+      <input type="password" id="pinOld" inputmode="numeric" autocomplete="off" placeholder="PIN lama">
+    </label>
+    <label>PIN
+      <input type="password" id="pinInput" inputmode="numeric" autocomplete="off" placeholder="Masukkan PIN">
+    </label>
+    <label id="pinConfirmWrap" hidden>Ulangi PIN baru
+      <input type="password" id="pinConfirm" inputmode="numeric" autocomplete="off" placeholder="Ulangi PIN">
+    </label>
+    <p id="pinMsg" class="pin-msg"></p>
+    <div class="row">
+      <button id="pinSubmit" class="btn primary">Buka Menu Admin</button>
+      <button id="pinCancel" class="btn">Batal</button>
+    </div>
+  </div>
+</div>
+
 <footer>Progress Tracker SNBT — Prosus Inten Jawa Timur • Data hanya di perangkat guru, tidak dikirim ke server.</footer>
 <script src="script.js"></script>
 </body>
