@@ -1,11 +1,11 @@
-// Progress Tracker SNBT — TO 1–7 | Diisi oleh guru mapel
+// Progress Tracker SNBT — TO 4–12 | Diisi oleh guru mapel
 // Mapel: 1) TPS SNBT (PU, PPU, PBM, PK)
 //        2) Literasi Bahasa Indonesia — Saintek (Bio, Fis, Kim), Soshum (Sej, Geo, Sos, Eko), Sastra
 // Data tersimpan lokal di browser guru (localStorage). Tanpa server, tanpa akun.
 
 const KEY = "prosus-inten-snbt-progress-v2";
 const OLD_KEY = "prosus-inten-tps-progress-v1";
-const TOS = [1, 2, 3, 4, 5, 6, 7];
+const TOS = [4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 /* === Koneksi Google Sheets (mode LIVE) ===
    Tempel URL Web App Apps Script di antara tanda kutip di bawah ini.
@@ -39,9 +39,10 @@ const emptyTo = mk => Object.fromEntries(itemsOf(mk).map(c => [c, { done: false 
 const emptyProg = () => Object.fromEntries(Object.keys(MAPELS).map(mk => [mk, Object.fromEntries(TOS.map(t => [t, emptyTo(mk)]))]));
 const emptyCatatan = () => Object.fromEntries(Object.keys(MAPELS).map(mk => [mk, Object.fromEntries(TOS.map(t => [t, ""]))]));
 const emptyStudent = (nama = "", kelas = "") => ({ nama, kelas, prog: emptyProg(), catatan: emptyCatatan() });
-const defaultState = () => ({ guru: "", kelasAmpu: "", tanggal: "", currentMapel: "tps", currentTo: 1, students: [] });
+const defaultState = () => ({ guru: "", kelasAmpu: "", tanggal: "", currentMapel: "tps", currentTo: 4, students: [] });
 
 let state = load();
+if (!TOS.includes(state.currentTo)) state.currentTo = 4;
 function load() {
   try {
     const raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY);
@@ -183,7 +184,7 @@ function renderMatrix() {
     const total = Math.round(TOS.reduce((a, t) => a + progressOf(st, mapel, t), 0) / TOS.length);
     mb.innerHTML += `<tr><td class="left">${esc(st.nama) || "—"}</td>${TOS.map(t => `<td>${progressOf(st, mapel, t)}%</td>`).join("")}<td class="prog">${total}%</td></tr>`;
   });
-  if (!state.students.length) mb.innerHTML = `<tr><td colspan="9" class="hint">Belum ada siswa.</td></tr>`;
+  if (!state.students.length) mb.innerHTML = `<tr><td colspan="11" class="hint">Belum ada siswa.</td></tr>`;
 }
 function renderAll(tabs = true) { renderMapelTabs(); if (tabs) renderTabs(); else renderTabs(); renderTable(); renderSummary(); renderMatrix(); }
 
@@ -206,7 +207,7 @@ $("inpSearch").addEventListener("input", () => renderTable());
 $("selFilter").addEventListener("change", () => renderTable());
 
 $("btnPrint").addEventListener("click", () => window.print());
-$("btnExport").addEventListener("click", () => download(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }), "progress-snbt-to1-7.json"));
+$("btnExport").addEventListener("click", () => download(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }), "progress-snbt-to4-12.json"));
 $("btnCsv").addEventListener("click", () => {
   const head = ["Nama", "Kelas", "Guru", "Mapel",
     ...Object.keys(MAPELS).flatMap(mp => TOS.flatMap(t => itemsOf(mp).map(c => `${MAPELS[mp].label} TO${t} ${c} Sudah Progress`).concat([`${MAPELS[mp].label} TO${t} Progres%`, `${MAPELS[mp].label} TO${t} Catatan`])))];
@@ -214,7 +215,7 @@ $("btnCsv").addEventListener("click", () => {
     ...Object.keys(MAPELS).flatMap(mp => TOS.flatMap(t => [...itemsOf(mp).map(c => st.prog[mp][t][c].done ? "Ya" : "Belum"), progressOf(st, mp, t), st.catatan[mp][t] || ""]))]);
   // Kolom Mapel diisi per blok di header; baris data memakai blok TPS lalu LBI berurutan.
   const csv = [head, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
-  download(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }), "progress-snbt-to1-7.csv");
+  download(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }), "progress-snbt-to4-12.csv");
 });
 $("fileImport").addEventListener("change", e => {
   const f = e.target.files[0]; if (!f) return;

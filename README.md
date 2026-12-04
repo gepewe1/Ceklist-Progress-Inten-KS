@@ -1,6 +1,6 @@
-# Progress Tracker SNBT — TO 1–7 (Diisi Guru Mapel)
+# Progress Tracker SNBT — TO 4–12 (Diisi Guru Mapel)
 
-Aplikasi web untuk **guru mapel** mengecek progress siswa di **7 Try Out (TO 1–7)**, untuk 2 mapel (pilih lewat tab Mapel):
+Aplikasi web untuk **guru mapel** mengecek progress siswa di **9 Try Out (TO 4–12)**, untuk 2 mapel (pilih lewat tab Mapel):
 
 ### 1. TPS SNBT — 4 subtes
   - **PU** — Penalaran Umum
@@ -33,7 +33,7 @@ Menu **Export CSV / Export JSON / Import JSON / Cetak-PDF / Reset** tidak tampil
 - Catatan: situs statis tanpa login server, jadi ini pengaman tampilan di perangkat, bukan keamanan tingkat server. Data tiap perangkat memang terpisah (localStorage masing-masing), jadi Export/Reset di perangkat siswa tidak menyentuh data di perangkat guru.
 
 ## Fitur
-- Rekap Semua TO: kartu TO 1–7 berisi jumlah & % siswa selesai
+- Rekap Semua TO: kartu TO 4–12 berisi jumlah & % siswa selesai
 - Matriks Siswa × TO: progres % tiap siswa di semua TO + total
 - Tambah siswa satu-satu atau massal (tempel daftar nama, 1 baris = 1 siswa, format `Nama;Kelas`)
 - Cari siswa & filter status (Belum / Proses / Selesai)
