@@ -155,7 +155,7 @@ function renderTable() {
     if (delBtn) delBtn.addEventListener("click", () => { if (confirm(`Hapus ${st.nama || "siswa ini"} beserta semua progress-nya?`)) { state.students.splice(i, 1); save(); if (serverMode) apiPost({ action: "deleteStudent", nama: st.nama, guru: currentTeacher() }); } });
     tbody.appendChild(tr);
   });
-  if (!state.students.length) tbody.innerHTML = `<tr><td colspan="${colspan}" class="hint">Belum ada siswa. Tambahkan nama siswa di panel di atas — daftar yang sama berlaku untuk semua mapel & TO.</td></tr>`;
+  if (!state.students.length) tbody.innerHTML = `<tr><td colspan="${colspan}" class="hint">${serverMode && !canEdit() ? "Belum ada siswa. Data akan muncul di sini setelah guru login dan mengisi." : "Belum ada siswa. Tambahkan nama siswa di panel di atas — daftar yang sama berlaku untuk semua mapel & TO."}</td></tr>`;
   else if (!shown) tbody.innerHTML = `<tr><td colspan="${colspan}" class="hint">Tidak ada siswa yang cocok dengan pencarian / filter.</td></tr>`;
 
   const n = state.students.length;
